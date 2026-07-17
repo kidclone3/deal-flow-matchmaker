@@ -1,0 +1,395 @@
+# Agent Data Platform for Deal-flow Matchmaking — Design Spec
+
+- **Date:** 2026-07-18
+- **Problem:** #135 Deal-flow Matchmaker (VAIC 2026, sponsor NIC)
+- **Status:** Design approved (Sections 1–5), pending spec review → implementation plan
+
+---
+
+## 1. Summary
+
+Build the deal-flow matchmaker (problem #135) as a **data platform whose workers are AI agent runtimes**. The compute at the fuzzy edges — crawling, enrichment, extraction, match explanation, draft generation, verification — runs inside **isolated `feynman` and `pi` processes** driven over a **stdio JSON-RPC** protocol. A **deterministic Python spine** (supervisor + Postgres) owns storage, orchestration, the vector index, and all irreversible I/O.
+
+The pipeline is modeled as **orchestration sagas** whose event log lives in Postgres (no message queue). The system is **fully automated — no human-in-the-loop** — so a **data-quality/provenance audit** is the safeguard against hallucinated data.
+
+### North Star (definition of done)
+
+A cold `docker compose up postgres` → start supervisor → seed/trigger produces:
+
+- **A1** ≥10 real NIC startups onboarded (enriched profile + 384-d embedding, every field carrying a `source_url`).
+- **A2** ≥10 real Vietnam-based investors onboarded as partners, with provenance.
+- **A3** Every startup has ranked matches: top-K partners + composite score + LLM rationale + verified VI/EN draft.
+- **A4** A simple dashboard lists entities; clicking a startup shows its ranked matches + rationale + draft.
+- **A5** The whole thing is reproducible from zero via one scripted run.
+
+Numbers are targets, adjustable.
+
+---
+
+## 2. Decisions (locked)
+
+| # | Decision | Choice |
+|---|---|---|
+| D1 | Scope | Serious foundation, demo-first |
+| D2 | Agent boundary | **Agents at the edges, deterministic code at the spine** |
+| D3 | RPC topology | **Star** — supervisor ↔ each agent; agents never talk directly |
+| D4 | Runtime split | **feynman** for crawlers (web tools), **pi** for match/draft/verify |
+| D5 | Agent lifecycle | **Long-lived RPC pools** for both runtimes, with per-job session hygiene |
+| D6 | Coordination | **Orchestration saga**, event-sourced in **Postgres** (no MQ) |
+| D7 | Human approval | **Removed** — fully automated; provenance audit is the safeguard |
+| D8 | Side effects | `send`/`schedule` **deferred to WIP**; pipeline currently side-effect-free |
+| D9 | Infra | **Docker Compose for `postgres` + `api`**; supervisor+pools on host; pi/feynman containerization supported later via a Launcher seam |
+
+---
+
+## 3. Architecture
+
+Four layers:
+
+| Layer | Contents | Agent or code |
+|---|---|---|
+| **Spine** | Supervisor (reconciler, scheduler, DAG engine, pool manager), RPC transport | deterministic Python |
+| **Store** | Postgres + pgvector (entities, artifacts, matches, jobs, events, saga_instances, workers) | code |
+| **Agent fleet** | isolated feynman/pi runtimes running the 3 domain skills + a verify skill | agents |
+| **Edges** | data sources in; email/calendar out (WIP) | external |
+
+```
+                    ┌──────────────── SPINE (deterministic Python) ────────────────┐
+ data sources ───►  │  Supervisor ──► jobs (SKIP LOCKED) ──► RPC transport ──► pools │
+ (NIC lists, web)   │      ▲                                          │              │
+                    │      │   Postgres + pgvector  ◄── read/write ───┘  (blackboard)│
+                    │      └──── DAG advances on artifact/event writes ──────────────│
+                    └───────────────────────────────────────────────────────────────┘
+   Agent pools (star RPC to supervisor):
+   • feynman  → enrich / extract           (web tools)
+   • pi       → draft / verify             (skills, cheap)
+   Deterministic spine steps: ingest, embed+index, match(rank), (send/schedule = WIP)
+```
+
+The DB **is** the blackboard: agents read an input artifact and write an output artifact; the supervisor reacts to writes and advances the stage DAG. Agents coordinate only through shared state.
+
+---
+
+## 4. Agent Runtime Contract
+
+An agent is a declarative spec the supervisor knows how to launch:
+
+```python
+AgentSpec(
+  name="enricher", runtime="feynman", skill="entity-enrichment",
+  tools=["web_search","fetch_content","document_parse","write","read"],
+  lifecycle="pool", pool_size=2, model=None,  # None = current settings (deepseek-v4-pro)
+)
+```
+
+### RPC protocol (verified on both `pi` and `feynman`)
+
+Launch: `pi --mode rpc --session-id <w> --skill <path> --tools <…>` / `feynman --mode rpc --new-session`.
+
+```
+→  {"id": N, "type": "prompt", "message": "<task text>"}
+←  … streamed event lines (assistant deltas, tool calls, extension_ui_request/widget) …
+←  {"id": N, "type": "response", "command": "prompt", "success": true}
+```
+
+**Transport rules:**
+- The request discriminator is `type`; the content field is **`message`** (verified — `text`/`prompt`/`content` fail).
+- Collect event lines by matching `id` until the terminal `{"type":"response", id:N}`.
+- **Ignore** `extension_ui_request` / `setWidget` event lines (feynman emits them).
+
+### Isolation & lifecycle
+
+- Each agent = its own OS process, own `--session-dir`/`--cwd`, own tool allowlist, own model budget.
+- **Both runtimes are long-lived RPC pools.** Warm feynman sessions accumulate context, so the supervisor performs a **per-job session reset** (a new-session/clear RPC command, identified in build; worst case cycle the process every N jobs). Tracked via `workers.jobs_since_reset`.
+- A crashed/runaway agent is killed and its job requeued without touching the spine or siblings.
+
+### Launcher seam (host now, container later)
+
+```python
+class RuntimeLauncher(Protocol):
+    async def spawn(self, spec: AgentSpec) -> RpcChannel: ...
+# now:   LocalProcessLauncher (host subprocess, host ~/.pi & ~/.feynman auth)
+# later: ContainerLauncher    (same RpcChannel, runtime in a container)
+```
+The supervisor only sees `RpcChannel`; where the runtime runs is a config swap.
+
+---
+
+## 5. The Spine
+
+### 5.1 Storage schema (Postgres + pgvector)
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- unified startups + partners
+CREATE TABLE entities (
+  id            TEXT PRIMARY KEY,
+  type          TEXT NOT NULL,          -- startup | investor | corporation | university | research_institution
+  name          TEXT NOT NULL,
+  profile       JSONB NOT NULL,          -- provenance-tracked fields ({value, source_url, confidence})
+  embedding     vector(384),
+  status        TEXT NOT NULL DEFAULT 'seeded',  -- seeded | enriching | ready
+  created_at    TIMESTAMPTZ DEFAULT now(),
+  updated_at    TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX ON entities USING ivfflat (embedding vector_cosine_ops);
+
+-- raw agent outputs (blackboard cells / audit trail)
+CREATE TABLE artifacts (
+  id          BIGSERIAL PRIMARY KEY,
+  saga_id     TEXT NOT NULL,
+  step        TEXT NOT NULL,
+  entity_id   TEXT,
+  payload     JSONB NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+-- domain results
+CREATE TABLE matches (
+  id             BIGSERIAL PRIMARY KEY,
+  startup_id     TEXT REFERENCES entities(id),
+  partner_id     TEXT REFERENCES entities(id),
+  composite      REAL, semantic REAL, sector_overlap REAL,
+  rationale_en   TEXT, rationale_vi TEXT,
+  draft_en       TEXT, draft_vi TEXT,
+  status         TEXT NOT NULL DEFAULT 'ranked',  -- ranked | draft_ready
+  created_at     TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (startup_id, partner_id)
+);
+
+-- commands (the queue)
+CREATE TABLE jobs (
+  id               BIGSERIAL PRIMARY KEY,
+  saga_id          TEXT NOT NULL,
+  stage            TEXT NOT NULL,          -- enrich | extract | embed | match | draft | verify
+  agent            TEXT,                   -- agent name (null for code stages)
+  input_ref        JSONB,
+  status           TEXT NOT NULL DEFAULT 'ready', -- ready | leased | done | failed | dead
+  attempts         INT NOT NULL DEFAULT 0,
+  leased_by        TEXT,
+  lease_expires_at TIMESTAMPTZ,
+  UNIQUE (saga_id, stage)                  -- idempotency key
+);
+CREATE INDEX ON jobs (status, stage);
+
+-- append-only event log (source of truth)
+CREATE TABLE events (
+  id          BIGSERIAL PRIMARY KEY,
+  saga_id     TEXT NOT NULL,
+  seq         INT NOT NULL,
+  kind        TEXT NOT NULL,               -- EntityReady | MatchesRanked | DraftReady | Verified | ...
+  payload     JSONB,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (saga_id, seq)
+);
+
+-- folded projection (fast queries; rebuildable from events)
+CREATE TABLE saga_instances (
+  saga_id       TEXT PRIMARY KEY,
+  type          TEXT NOT NULL,             -- onboarding | outreach
+  subject_id    TEXT,                      -- entity/startup id
+  current_step  TEXT,
+  status        TEXT NOT NULL DEFAULT 'running',  -- running | done | failed
+  updated_at    TIMESTAMPTZ DEFAULT now()
+);
+
+-- control plane: worker registry
+CREATE TABLE workers (
+  worker_id         TEXT PRIMARY KEY,
+  agent_type        TEXT NOT NULL,
+  runtime           TEXT NOT NULL,         -- pi | feynman
+  pid               INT,
+  boot_epoch        TEXT NOT NULL,         -- supervisor boot id (orphan detection)
+  status            TEXT NOT NULL,         -- starting | idle | busy | draining | dead
+  current_job_id    BIGINT,
+  jobs_since_reset  INT NOT NULL DEFAULT 0,
+  restart_count     INT NOT NULL DEFAULT 0,
+  started_at        TIMESTAMPTZ DEFAULT now(),
+  last_heartbeat_at TIMESTAMPTZ
+);
+```
+
+### 5.2 Supervisor (single async process)
+
+1. **Pool manager** — spawns/monitors RPC pools via the Launcher, health-checks, restarts on crash, enforces session hygiene.
+2. **Scheduler** — `SELECT … FOR UPDATE SKIP LOCKED` to lease ready jobs; assigns to a free worker of the right type; sends the `message`; awaits terminal response; persists artifact + event.
+3. **DAG engine** — when a stage's event lands, enqueues the next stage's jobs (via `LISTEN/NOTIFY`).
+4. **Compensation registry** — empty now (no side effects); wakes when send/schedule land.
+
+### 5.3 Control plane / data plane (crash recovery)
+
+Postgres is the source of truth for **desired + leased** state; the supervisor is a **reconciler**, not the record.
+
+- **Leases with expiry**: a crashed worker's job auto-expires and is reclaimed.
+- **Heartbeats** (coarse, every 3–5s): missed → mark `dead` → lease expires → job requeued → replacement spawned.
+- **Reconcile on boot**: read non-dead workers; check `pid` liveness vs `boot_epoch`; adopt survivors, kill prior-epoch orphans, mark the rest dead and reclaim leases.
+- Persist **milestones** only (job leased, artifact written, worker died) — never token-level streams.
+
+### 5.4 Saga model (Postgres-as-log, no MQ)
+
+State transition + event emission are one transaction — eliminates the dual-write problem:
+
+```sql
+BEGIN;
+  UPDATE saga_instances SET current_step='match', status='running' WHERE saga_id=$1;
+  INSERT INTO events (saga_id, seq, kind, payload) VALUES ($1,$2,'ExtractCompleted',$3);
+  INSERT INTO jobs   (saga_id, stage, status)      VALUES ($1,'match','ready');
+COMMIT;
+```
+
+- **At-least-once + idempotency**: `UNIQUE(saga_id, stage)` guards double-dispatch. There is no exactly-once; effectively-once = at-least-once execution + idempotent effects.
+- Competing consumers via `SKIP LOCKED`; push wake-ups via `LISTEN/NOTIFY`.
+
+---
+
+## 6. Data Flow (two sagas)
+
+### Saga 1 — Onboarding (per entity) · forward-recovery only
+
+```
+ingest ─► enrich ─► extract ─► embed+index ─► EntityReady
+(code)   feynman    feynman     (code: SBERT + pgvector)
+```
+Pure computation. Any step fails → retry forward. No compensations.
+
+### Saga 2 — Outreach (per startup) · forward-recovery only (currently)
+
+```
+match ─► draft ─► verify ─► OutreachReady (matches.status='draft_ready')
+(code)   (pi)     (pi: LLM-as-judge)
+```
+
+| Step | Actor | Success event | On failure |
+|---|---|---|---|
+| match (rank) | code (rule filter + pgvector search) | `MatchesRanked` | retry forward |
+| draft | pi · dealflow-match §3–4 prompts | `DraftReady` | retry forward |
+| verify | pi · draft-verify (checks facts/PII/language, no invented times) | `Verified` | reject → retry draft w/ feedback (max N) → dead-letter |
+
+**WIP seam (deferred):** `send` (Gmail API, `UNIQUE(saga_id,'send')` guard, compensation = retraction) and `schedule` (Calendar API, compensation = event delete). The compensation registry and `dry_run` adapter toggle are designed in but not wired.
+
+---
+
+## 7. Skill Wiring
+
+The 3 existing skills in `.feynman/agent/skills/` are the agents' instruction sets for fuzzy work; their deterministic parts migrate to the spine.
+
+| Step | Runtime + skill | Deterministic parts → spine |
+|---|---|---|
+| enrich | feynman · `entity-enrichment` | — |
+| extract | feynman · `profile-extraction` | — |
+| embed+index | **code** (`embed.py`) | SBERT + pgvector (was dealflow-match Stage 2) |
+| match (rank) | **code** | dealflow-match Stages 1–2 |
+| draft | pi · `dealflow-match` §3–4 | agent uses the skill's explanation + email prompts |
+| verify | pi · `draft-verify` (new tiny skill) | — |
+
+`entity-enrichment` mandates `source_url` per field — this is what makes the provenance audit (§9) possible.
+
+---
+
+## 8. Tech Stack & Repo Layout
+
+| Concern | Choice |
+|---|---|
+| Language / deps | Python 3.12, **uv** |
+| Supervisor | `asyncio` |
+| Store | Postgres 16 + pgvector (`pgvector/pgvector:pg16`) |
+| DB driver | `asyncpg` (LISTEN/NOTIFY, SKIP LOCKED) |
+| Embeddings | `sentence-transformers` · `keepitreal/vietnamese-sbert` (384-d) |
+| Agent runtimes | pi + feynman via `--mode rpc` |
+| API / dashboard | FastAPI (+ HTMX or thin Next.js) |
+| Migrations | plain SQL |
+
+```
+deal-flow-matchmaker/
+├─ spine/{supervisor,transport,pools,sagas,store,embed}.py
+├─ agents/specs.yaml            # declarative agent registry
+├─ api/app.py                   # FastAPI: /jobs /events /sagas /workers /entities /matches
+├─ dashboard/                   # minimal live view
+├─ migrations/*.sql
+├─ seed/                        # NIC 25 startups + curated VN investors
+├─ runtime/Dockerfile           # STUB: pi+feynman baked (wired later)
+├─ docker-compose.yml           # postgres + api
+├─ .feynman/agent/skills/       # entity-enrichment · profile-extraction · dealflow-match (+ draft-verify)
+└─ pyproject.toml
+```
+
+### docker-compose.yml (now: postgres + api)
+
+```yaml
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment: {POSTGRES_DB: dealflow, POSTGRES_USER: dealflow, POSTGRES_PASSWORD: dealflow}
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U dealflow"], interval: 5s, retries: 10}
+  api:
+    build: ./api
+    depends_on: {postgres: {condition: service_healthy}}
+    environment: {DATABASE_URL: "postgres://dealflow:dealflow@postgres:5432/dealflow"}
+    ports: ["8000:8000"]
+  # agent-runtime:   # profiles: [full] — WIP: bakes pi+feynman, mounts ~/.pi & ~/.feynman
+volumes: {pgdata: {}}
+```
+
+Supervisor + agent pools run on **host** via `LocalProcessLauncher`, connecting to Postgres at `localhost:5432`.
+
+---
+
+## 9. Verification, Testing & Reviews
+
+### Testing layers
+
+| Layer | Scope | Asserted | Determinism |
+|---|---|---|---|
+| Unit | store, embed, sagas, transport | lease acquire/expiry/reclaim; idempotency uniqueness; SBERT dim=384; pgvector ranking; event-fold→projection; RPC collect-by-id + ignore ui events | fully deterministic — **TDD** |
+| RPC integration | real pi + feynman, cheap prompts | worker answers trivial prompt; feynman has `web_search`; **kill-mid-job → reclaimed + requeued** | deterministic control flow |
+| Agent contract | enricher/extractor/drafter/verifier | JSON matches schema; **invariants**: no PII in angel profiles, no invented times/metrics, `source_url` present | schema + invariants |
+| E2E acceptance | full pipeline on real seed | A1–A5 | counts asserted + eyeball |
+
+Per team standards: **present test plan before code; TDD the deterministic spine.**
+
+### Reviews (two gates)
+
+1. **Code review** each phase — spine correctness (leases, idempotency, reconciliation).
+2. **Data-quality / provenance audit** — *replaces the removed human gate.* Mechanically flag any onboarded field lacking `source_url` as suspect-hallucination; spot-check a sample against cited URLs. Fully-automated onboarding is trustworthy only if provably sourced.
+
+### "Find investors in Vietnam" approach
+
+Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Ventures, VinVentures, 500 Global VN, Nextrans, ThinkZone, Genesia, Touchstone, …) → feynman enriches each (reliable). An optional feynman **discovery agent** (web-search for more names) appends as a bonus, not the backbone.
+
+---
+
+## 10. Build Sequence (tests + acceptance interleaved)
+
+| Phase | Adds | Exit gate |
+|---|---|---|
+| **0 · Backbone** | compose Postgres, transport, pool, supervisor + unit tests (lease/idempotency/RPC framing) | trivial RPC round-trip persisted; crash-reclaim test green |
+| **1 · Onboarding saga** | seed → feynman enrich/extract → code embed+index + contract tests | 3 real NIC startups onboarded w/ provenance + vectors |
+| **2 · Outreach saga** | vector match → pi draft → pi verify + invariant tests | startup → ranked partners + verified draft |
+| **3 · Dashboard + API** | FastAPI + simple live view | watch a full run advance on screen |
+| **4 · Hardening** | crash/idempotency/session-hygiene suite | kill worker mid-job → no double-effect, auto-recovery |
+| **5 · E2E ACCEPTANCE** | scale seed to full NIC set + VN investors; run A1–A5; provenance audit; code review | **all of A1–A5 pass from a cold `docker compose up`** — the deliverable |
+
+---
+
+## 11. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Concurrent `deepseek-v4-pro` agents hit rate/cost limits | small `pool_size` + global concurrency cap in supervisor |
+| Warm feynman session context bleed across crawl targets | per-job session reset; cycle process every N jobs |
+| Fully-automated data may hallucinate | mandatory `source_url` + provenance audit gate |
+| Orphaned agent processes after supervisor crash | `boot_epoch` tagging + kill prior-epoch orphans on reconcile |
+| pi/feynman auth coupling blocks containerization | Launcher seam; host now, `ContainerLauncher` + mounted auth later |
+
+---
+
+## 12. WIP Seams (designed, not built)
+
+- `send` (Gmail) + `schedule` (Calendar) steps, their compensations, and the `dry_run` adapter toggle.
+- `ContainerLauncher` + `runtime/Dockerfile` + compose `agent-runtime` service (`profiles: [full]`).
+- feynman discovery agent for open-ended investor discovery.
