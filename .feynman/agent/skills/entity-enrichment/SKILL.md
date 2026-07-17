@@ -100,9 +100,19 @@ Consolidate all extracted data into the output schema. For every field, record:
 - `low` — inferred from context, single mention, or outdated source
 - `unavailable` — searched but not found in any source
 
-### Phase 5: Output
+### Phase 5: Output (agent→spine contract, R3)
 
-Write the enriched profile to `outputs/enrichment/{entity_type}_{entity_slug}.json`.
+**Do NOT write files.** Emit the enriched profile as your **terminal message: a single
+fenced ` ```json ` block** conforming to `schemas/enrich.json`. No prose before or after it.
+The `write` tool is for scratch notes only — the spine reads the JSON block, not the disk.
+
+Top-level keys:
+- `entity_type` — one of `vc` | `angel` | `startup` | `corporation` | `university` | `research_institution`
+- the provenance-tracked profile sections below (each field `{value, source_url, confidence}`)
+- `relationships` — an array of graph edges surfaced during research, each
+  `{"kind": one of ["raised_from","invested_in","pilot_with","founded_by_alumni_of","partner_with"], "dst_name": "...", "source_url": "..."}`,
+  written from THIS entity's perspective (a startup `raised_from` a fund, is `founded_by_alumni_of` a university, etc.)
+- `collection_summary`
 
 ---
 
@@ -327,11 +337,14 @@ When enriching multiple entities (e.g., all 25 NIC-supported startups):
 
 1. **Parallel search phase:** Run `web_search` queries for 3-5 entities simultaneously (interleave queries so each entity gets 1-2 queries per batch)
 2. **Parallel fetch phase:** Gather all high-signal URLs across entities, fetch 4-6 at a time with `fetch_content` `urls`
-3. **Sequential output:** Write each profile to `outputs/enrichment/{type}_{slug}.json` as it completes
-4. **Summary index:** Create `outputs/enrichment/_index.json` listing all enriched entities with collection stats
+
+Note: the spine dispatches **one entity per agent job**, so each run emits exactly one
+entity's JSON block (per Phase 5). Batch parallelism applies to searches/fetches within
+that single-entity job, not to emitting many profiles at once.
 
 ## Important rules
 
+0. **Emit JSON, not files (R3).** Your terminal message is a single fenced ` ```json ` block per `schemas/enrich.json`. `write` is scratch-only.
 1. **Always record provenance.** Every field must have a `source_url`. If you can't find a source, mark it `unavailable` — don't invent data.
 2. **Never collect PII for individuals.** The `pii_blocked` list in the angel schema is hard enforcement, not a guideline.
 3. **Prefer entity-owned sources.** The startup's own website beats Crunchbase beats a press article.

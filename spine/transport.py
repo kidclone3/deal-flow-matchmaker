@@ -1,17 +1,20 @@
 """RPC transport for pi/feynman agent runtimes (spec §4, R3, R7).
 
-Protocol (verified):
+Protocol (verified on this host):
   →  {"id": N, "type": "prompt", "message": "<task text>"}
   ←  {"id": N, "type": "response", "command": "prompt", "success": true}   # ACK ONLY
   ←  {"type":"agent_start"} {"type":"turn_start"} {"type":"message_*"} ...
-  ←  {"type":"turn_end", "message": {role, content:[{text}], usage:{...cost}, stopReason}}
-  ←  {"type":"agent_end", ...}  ({"type":"auto_retry_*"})?
-  ←  {"type":"agent_settled"}                                             # TERMINAL
+  ←  {"type":"turn_end", "message": {role, content:[{text}], usage:{...cost{}}, stopReason}}
+  ←  {"type":"agent_end", "willRetry": <bool>}
+  ←  ({"type":"auto_retry_*"})?  {"type":"agent_settled"}                  # pi TERMINAL
 
 Rules enforced here:
   - request content field is `message` (not text/prompt/content)
   - {id, success:true} is an ACK, NOT completion
-  - completion = agent_settled; assistant text lives in turn_end.message.content[].text
+  - completion = agent_settled (pi) OR agent_end w/ willRetry=false + settle grace
+    (feynman does NOT emit agent_settled — verified: agent_end is its last event)
+  - assistant text lives in turn_end.message.content[] text blocks
+  - usage.cost is a nested object ({input,output,...}) — summed to a scalar
   - ignore extension_ui_request / setWidget lines (feynman emits them)
   - stdin is held OPEN for the life of the worker
   - session reset = {"type":"new_session"} (R7)
@@ -23,11 +26,15 @@ import asyncio
 import json
 import os
 import re
+import signal
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
 from . import config
 
+# feynman streams whole enriched-profile JSON on one line; asyncio's default 64KB
+# readline limit raises "chunk is longer than limit". Give generous headroom.
+_STREAM_LIMIT = 2 ** 23  # 8 MiB
 _IGNORED_EVENTS = {"extension_ui_request", "setWidget"}
 _JSON_FENCE = re.compile(r"```(?:json)?\s*(\{.*?\}|\[.*?\])\s*```", re.DOTALL)
 
@@ -38,6 +45,7 @@ class AgentSpec:
     name: str
     runtime: str                      # pi | feynman
     skill: str                        # path to SKILL.md dir
+    stage: str = ""                   # saga stage this agent serves (enrich | extract | ...)
     tools: list[str] = field(default_factory=list)
     lifecycle: str = "pool"
     pool_size: int = 1
@@ -80,6 +88,22 @@ def extract_json_block(text: str) -> Any | None:
         return None
 
 
+def _scalar_cost(cost: Any) -> float | None:
+    """usage.cost is a nested object ({input, output, cacheRead,...}) on this host;
+    sum the numeric leaves. Tolerates a plain number too."""
+    if isinstance(cost, (int, float)):
+        return float(cost)
+    if isinstance(cost, dict):
+        total = 0.0
+        found = False
+        for v in cost.values():
+            if isinstance(v, (int, float)):
+                total += v
+                found = True
+        return total if found else None
+    return None
+
+
 class ProcessDied(RuntimeError):
     pass
 
@@ -89,11 +113,15 @@ class RpcChannel:
     so a fake process drives the unit tests without a real runtime."""
 
     def __init__(self, stdin, stdout, *, proc=None,
-                 on_usage: Callable[[TurnUsage], None] | None = None):
+                 on_usage: Callable[[TurnUsage], None] | None = None,
+                 settle_grace: float = 4.0):
         self._stdin = stdin
         self._stdout = stdout
         self._proc = proc
         self._on_usage = on_usage
+        # Grace window after agent_end(willRetry=false) to see agent_settled or
+        # auto_retry_start (pi). If nothing arrives, agent_end WAS terminal (feynman).
+        self._settle_grace = settle_grace
         self._id = 0
         self._lock = asyncio.Lock()
 
@@ -120,11 +148,20 @@ class RpcChannel:
         usages: list[TurnUsage] = []
         stop_reason: str | None = None
         error_message: str | None = None
+        soft_terminal = False   # saw agent_end(willRetry=false); agent_settled may follow
 
         while True:
-            raw = await asyncio.wait_for(self._stdout.readline(), timeout)
+            read_to = self._settle_grace if soft_terminal else timeout
+            try:
+                raw = await asyncio.wait_for(self._stdout.readline(), read_to)
+            except asyncio.TimeoutError:
+                if soft_terminal:
+                    break                            # feynman: agent_end was terminal
+                raise
             if not raw:
-                raise ProcessDied("agent stdout closed before agent_settled")
+                if soft_terminal:
+                    break                            # process exited after finishing
+                raise ProcessDied("agent stdout closed before terminal event")
             line = raw.decode().strip() if isinstance(raw, (bytes, bytearray)) else raw.strip()
             if not line:
                 continue
@@ -154,12 +191,19 @@ class RpcChannel:
                         tokens_out=usage.get("output"),
                         cache_read=usage.get("cache_read") or usage.get("cacheRead"),
                         cache_write=usage.get("cache_write") or usage.get("cacheWrite"),
-                        cost_usd=usage.get("cost"),
+                        cost_usd=_scalar_cost(usage.get("cost")),
                     )
                     usages.append(tu)
                     if self._on_usage:
                         self._on_usage(tu)
-            elif etype == "agent_settled":          # TERMINAL
+            elif etype == "auto_retry_start":       # pi retry in progress — keep waiting
+                soft_terminal = False
+            elif etype == "agent_end":
+                # willRetry=true → pi will auto_retry; keep the full timeout.
+                # willRetry=false → terminal for feynman (no agent_settled); pi still
+                # emits agent_settled which we catch within the grace window.
+                soft_terminal = not evt.get("willRetry", False)
+            elif etype == "agent_settled":          # pi TERMINAL
                 break
 
         full = "\n".join(texts)
@@ -173,11 +217,23 @@ class RpcChannel:
             self._stdin.close()
         except Exception:
             pass
-        if self._proc is not None:
+        proc = self._proc
+        if proc is None:
+            return
+        # feynman is a shim that spawns a node child; terminate() on the shim orphans
+        # the child (and it keeps spending). Kill the whole process group (spawned with
+        # start_new_session=True, so pgid == proc.pid).
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
             try:
-                self._proc.terminate()
+                proc.kill()
             except ProcessLookupError:
                 pass
+        try:
+            await asyncio.wait_for(proc.wait(), 5)
+        except (asyncio.TimeoutError, Exception):
+            pass
 
 
 class RuntimeLauncher(Protocol):
@@ -186,16 +242,35 @@ class RuntimeLauncher(Protocol):
 
 class LocalProcessLauncher:
     """Host subprocess launcher (spec §4 Launcher seam). Uses host ~/.pi & ~/.feynman auth.
-    ContainerLauncher (same RpcChannel) is a WIP seam (§12)."""
+    ContainerLauncher (same RpcChannel) is a WIP seam (§12).
+
+    The two runtimes have different CLIs (verified on this host):
+      - pi:      `pi --model M --mode rpc --session-id W --skill P --tools ...`
+      - feynman: `feynman chat --mode rpc --model M --cwd <repo>` — rejects
+                 --session-id/--skill/--tools; discovers .feynman/agent/skills via cwd
+                 and ships web tools by default (why it's the crawler runtime, D4).
+    """
+
+    def __init__(self, cwd: str | None = None):
+        # feynman discovers .feynman/agent/skills relative to this dir.
+        self.cwd = cwd or os.getcwd()
 
     def build_command(self, spec: AgentSpec, worker_id: str) -> list[str]:
+        if spec.runtime == "feynman":
+            return [
+                "feynman", "chat",
+                "--mode", "rpc",
+                "--model", spec.model,
+                "--cwd", self.cwd,
+            ]
         cmd = [
             spec.runtime,
             "--model", spec.model,
             "--mode", "rpc",
             "--session-id", worker_id,
-            "--skill", spec.skill,
         ]
+        if spec.skill:
+            cmd += ["--skill", spec.skill]
         if spec.tools:
             cmd += ["--tools", ",".join(spec.tools)]
         return cmd
@@ -208,6 +283,9 @@ class LocalProcessLauncher:
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            cwd=self.cwd,
             env=os.environ.copy(),
+            limit=_STREAM_LIMIT,        # allow >64KB JSON lines
+            start_new_session=True,     # own process group → clean group kill on close
         )
         return RpcChannel(proc.stdin, proc.stdout, proc=proc, on_usage=on_usage)

@@ -45,6 +45,16 @@ class Store:
             entity_id, type_, name, json.dumps(profile or {}), status,
         )
 
+    async def get_entity(self, entity_id: str) -> dict | None:
+        row = await self._pool.fetchrow(
+            "SELECT id, type, name, profile, status FROM entities WHERE id = $1", entity_id
+        )
+        if row is None:
+            return None
+        d = dict(row)
+        d["profile"] = json.loads(d["profile"]) if d["profile"] else {}
+        return d
+
     async def upsert_edge(self, src_id: str, dst_id: str, kind: str, *,
                           dst_name: str | None = None, dst_resolved: bool = False,
                           source_url: str | None = None, payload: dict | None = None) -> None:
@@ -81,6 +91,13 @@ class Store:
             """,
             saga_id, step, entity_id, target_id, trace_id, json.dumps(payload),
         )
+
+    async def get_artifact(self, saga_id: str, step: str, target_id: str = "") -> dict | None:
+        row = await self._pool.fetchrow(
+            "SELECT payload FROM artifacts WHERE saga_id = $1 AND step = $2 AND target_id = $3",
+            saga_id, step, target_id,
+        )
+        return json.loads(row["payload"]) if row else None
 
     async def record_event(self, saga_id: str, seq: int, kind: str,
                            payload: dict | None = None, *, trace_id: str | None = None) -> None:
@@ -183,6 +200,94 @@ class Store:
             WHERE id = $1
             """,
             job_id, json.dumps(verify_feedback),
+        )
+
+    # ---------- sagas ----------
+
+    async def create_saga(self, saga_id: str, type_: str, subject_id: str | None, *,
+                          current_step: str | None = None, trace_id: str | None = None) -> None:
+        """Idempotent on saga_id (bootstrap re-run creates no duplicates)."""
+        await self._pool.execute(
+            """
+            INSERT INTO saga_instances (saga_id, type, subject_id, current_step, trace_id)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (saga_id) DO NOTHING
+            """,
+            saga_id, type_, subject_id, current_step, trace_id,
+        )
+
+    async def finish_stage(self, *, job_id: int, saga_id: str, event_kind: str,
+                           saga_step: str, saga_status: str = "running",
+                           event_payload: dict | None = None, trace_id: str | None = None,
+                           next_stage: str | None = None, next_target_id: str = "",
+                           next_agent: str | None = None,
+                           next_input_ref: dict | None = None) -> None:
+        """One transaction (spec §5.4): complete the job, append the milestone event,
+        fold the saga projection, and enqueue the next stage — eliminating the dual-write
+        problem. LISTEN/NOTIFY wake-up fires after commit."""
+        enqueued = False
+        async with self._pool.acquire() as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    "UPDATE jobs SET status = 'done', done_at = now() WHERE id = $1", job_id
+                )
+                seq = await conn.fetchval(
+                    "SELECT COALESCE(MAX(seq), 0) + 1 FROM events WHERE saga_id = $1", saga_id
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO events (saga_id, seq, kind, trace_id, payload)
+                    VALUES ($1, $2, $3, $4, $5::jsonb)
+                    ON CONFLICT (saga_id, seq) DO NOTHING
+                    """,
+                    saga_id, seq, event_kind, trace_id,
+                    json.dumps(event_payload) if event_payload is not None else None,
+                )
+                await conn.execute(
+                    """
+                    UPDATE saga_instances
+                      SET current_step = $2, status = $3, updated_at = now()
+                    WHERE saga_id = $1
+                    """,
+                    saga_id, saga_step, saga_status,
+                )
+                if next_stage:
+                    row = await conn.fetchrow(
+                        """
+                        INSERT INTO jobs (saga_id, stage, target_id, agent, input_ref, trace_id)
+                        VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+                        ON CONFLICT (saga_id, stage, target_id) DO NOTHING
+                        RETURNING id
+                        """,
+                        saga_id, next_stage, next_target_id, next_agent,
+                        json.dumps(next_input_ref) if next_input_ref is not None else None,
+                        trace_id,
+                    )
+                    enqueued = row is not None
+        if next_stage and enqueued:
+            await self._pool.execute("SELECT pg_notify($1, $2)", JOBS_CHANNEL, next_stage)
+
+    # ---------- workers (control plane) ----------
+
+    async def register_worker(self, worker_id: str, *, agent_type: str, runtime: str,
+                              boot_epoch: str, pid: int | None = None,
+                              status: str = "busy", current_job_id: int | None = None) -> None:
+        await self._pool.execute(
+            """
+            INSERT INTO workers (worker_id, agent_type, runtime, pid, boot_epoch,
+                                 status, current_job_id, last_heartbeat_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+            ON CONFLICT (worker_id) DO UPDATE
+              SET status = EXCLUDED.status, pid = EXCLUDED.pid,
+                  current_job_id = EXCLUDED.current_job_id, last_heartbeat_at = now()
+            """,
+            worker_id, agent_type, runtime, pid, boot_epoch, status, current_job_id,
+        )
+
+    async def set_worker_status(self, worker_id: str, status: str) -> None:
+        await self._pool.execute(
+            "UPDATE workers SET status = $2, last_heartbeat_at = now() WHERE worker_id = $1",
+            worker_id, status,
         )
 
     # ---------- llm usage ----------

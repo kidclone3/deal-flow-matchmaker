@@ -207,20 +207,36 @@ JSON:
 
 ---
 
-## Output format
+## Output format (agent→spine contract, R3)
 
-Same provenance-tracked schema as `entity-enrichment`. Write to `outputs/enrichment/{entity_type}_{entity_slug}.json`.
+In the spine's onboarding saga, `extract` runs **after** `enrich` and **normalizes** the
+enriched data into the compact matching fields the rule-filter and matcher consume.
 
-Every field wraps:
+**Do NOT write files.** Emit your **terminal message as a single fenced ` ```json ` block**
+conforming to `schemas/extract.json`, with exactly these keys:
 
 ```json
 {
-  "value": "...",
-  "source_url": "...",
-  "source_type": "pitch_deck" | "website" | "self_reported" | "llm_inferred",
-  "confidence": "high" | "medium" | "low"
+  "sectors": ["ai", "agritech"],
+  "looking_for": ["funding", "corporate_pilot"],
+  "stage": "seed",
+  "description_en": "...",
+  "description_vi": "..."
 }
 ```
+
+- `sectors` — **canonical English** tags (see Bilingual handling below): normalize
+  `enterprise_ai`/`ai_agents`/`automation` → `ai`; `clean_energy` → `cleantech`;
+  `nông nghiệp`/`agritech` → `agritech`; `healthcare`/`biotech` → `healthtech`;
+  `logistics`/`supply_chain` → `supply_chain`; keep `fintech`, `robotics`,
+  `semiconductor`, `iot`, `deep_tech`.
+- `looking_for` — from `["funding","corporate_pilot","rd_collaboration","talent","market_access","strategic_partnership"]`; default `["funding"]` for a startup when unknown.
+- `stage` — funding stage string or `null`. `description_en`/`description_vi` — 1-2 sentences or `null`.
+
+Derive only from the provided data — do not invent facts. `write` is scratch-only.
+
+**When producing the richer per-type profile** (pitch-deck / website paths above), every
+field still wraps `{value, source_url, source_type, confidence}`:
 
 **Confidence rules for extraction:**
 - `high` — directly stated in the source text (exact number or name)

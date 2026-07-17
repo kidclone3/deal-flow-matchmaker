@@ -9,3 +9,8 @@ __pycache__/
 *.pyc
 .venv/
 .env
+
+# agent runtime scratch (write-tool output; contained here, never committed)
+.agent-scratch/
+outputs/
+/*_profile.json
