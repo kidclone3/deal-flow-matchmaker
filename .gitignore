@@ -4,3 +4,8 @@
 .claude/session-logs/
 Claude-Sessions/
 *.swp
+
+__pycache__/
+*.pyc
+.venv/
+.env
