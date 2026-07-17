@@ -481,3 +481,47 @@ Guardrails are already covered by existing mechanisms rather than a separate fra
 | PII on individuals | enforced in `entity-enrichment` skill (`pii_blocked`) |
 
 A dedicated policy-guardrail layer stays a **WIP seam** — added only if a real need appears. No extra guardrail work in v1.
+
+---
+
+## 14. Review Resolutions (pre-ultracode hardening)
+
+An independent design review (2026-07-18) found gaps that would break the E2E run. Resolutions below are authoritative and refine earlier sections.
+
+### Blockers
+
+**R1 · Multi-stakeholder scope — EXPLICIT DECISION.** Problem #135's differentiator is matching startups to corporations + universities + research institutions *and* investors. v1 seed currently has investors only. → *Decision recorded separately; if investor-only, the North Star is narrowed on purpose and stated as such; if broadened, a ~5–7 corporation + ~3–5 university/research seed is added (candidates from research doc: FPT, Viettel, VinGroup, EVN, Heineken VN; universities: VNU, HUST, Phenikaa).*
+
+**R2 · Rule-filter must not collapse to zero.** Seed startups lack `stage`/`looking_for`, and raw sector tags won't set-intersect (`enterprise_ai` vs `ai`). Resolution:
+- The deterministic filter treats **missing signals as pass-through** with a `low_confidence_filter` flag (never a hard drop); default `startup.looking_for=["funding"]` when unknown.
+- Add a **bilingual sector normalization table** (`enterprise_ai|ai_agents → ai`; `clean_energy → cleantech`; `agritech`; `nông_nghiệp → agritech`; …); the filter matches on **normalized** tags.
+- Resolve the deterministic-vs-LLM tension: **sector inference from free text happens in the `extract` agent stage** (writes normalized sectors into the profile); the code filter never calls an LLM.
+
+**R3 · Agent→spine output contract (the load-bearing seam).** Agents do NOT hand off via files. The agent's **terminal message must be a single fenced ```json block conforming to a named per-stage schema** (`schemas/{enrich,extract,rank,draft,verify}.json`). The transport extracts + validates (jsonschema); on parse/validate failure → retry with a "return ONLY the JSON" reminder (max N) → dead-letter. The three existing skills' Output sections are **rewritten to emit JSON as the final message** (not write `outputs/*.json`). `write` tool remains for scratch only.
+
+**R4 · Cold-boot scaffolding = first-class deliverables** (Phase 0–1, not implicit):
+- `scripts/bootstrap.py` — load `seed/*.json` → upsert `entities` (`status='seeded'`) → create onboarding sagas → enqueue.
+- Run trigger: `POST /runs` (+ a CLI equivalent).
+- Supervisor entrypoint: `python -m spine.supervisor`.
+- `api/Dockerfile` (compose `build: ./api` needs it).
+- `.feynman/agent/skills/draft-verify/SKILL.md` — **create it** (LLM-as-judge; checks facts/PII/language/no-invented-times).
+
+### Major
+
+**R5 · Per-match job granularity.** Change job idempotency key to **`UNIQUE(saga_id, stage, target_id)`** (`target_id` = entity for onboarding, `partner_id` for per-match `draft`/`verify`). `rank` emits K candidate rows; `draft`/`verify` run as per-match sub-jobs. Verify→draft retry stores `verify_feedback JSONB` + `attempts` on the sub-job and re-arms it (`status='ready'`) — an explicit retry edge the DAG engine supports, not a new stage.
+
+**R6 · Artifact uniqueness + lease window.** Add **`UNIQUE(saga_id, step, target_id)`** to `artifacts` (upsert latest-wins) so a reclaimed/double-run job can't create ambiguous rows. `lease_expires_at` must exceed pi's worst-case built-in retry window (2+4+8s backoff + turn time) → **lease ≥ 120s, configurable**. Note: the **supervisor writes heartbeats on the worker's behalf** (generic runtimes can't self-report), so a supervisor stall is undetectable without an external watchdog — external watchdog = WIP seam.
+
+**R7 · Session reset — RESOLVED.** `{"type":"new_session"}` verified on pi (`success:true`). Supervisor issues it between jobs for pooled workers. D5 (long-lived pools) confirmed safe.
+
+**R8 · A1 wording + seed footprint.** Reword **A1**: *"every **populated** field carries a `source_url`; unfound fields are marked `confidence:"unavailable"`, `source_url:null`."* Pre-vet seed: ~5 startups have near-zero public footprint (SHOES AGTECH, N2TP, Rongbient, esa, NanoFrontier) and will enrich sparsely — acceptance requires ≥10 *richly* onboarded entities, so these are acceptable as long as enough others succeed; optionally replace them.
+
+### Minor
+
+- **R9 · Entity IDs** = deterministic slug `{type}:{slug(name)}` (e.g. `startup:enfarm-agritech`) → `link` is idempotent on re-run.
+- **R10 · `trace_id`** column added to `events`, `artifacts`, `jobs`, `matches` (claim in §13 made real).
+- **R11 · `edges`** gains `dst_name TEXT` + `dst_resolved BOOLEAN`; names resolve to ids when the target onboards (keeps GraphRag joins clean).
+- **R12 · `Matcher` port signature**: `async def rank(startup, candidates, ctx) -> list[ScoredMatch]`. `LlmJudgeMatcher` enqueues a pi rank+explain job and parses JSON. Correction: **`match` is an agent-backed stage** (its `jobs.agent` is set, not null) — it is not a pure-code stage.
+- **R13 · Migrations**: numbered `001_*.sql`, `002_*.sql`; a small idempotent migration runner in `bootstrap.py` (don't rely solely on `initdb`); volume-wipe documented for reset.
+- **R14 · Secrets/env**: add `.env.example` (`DATABASE_URL`, agent model, concurrency caps); supervisor uses host `~/.pi` + `~/.feynman` auth; include a rough token/cost budget for the 25-startup + 20-investor run in the acceptance notes.
+- **R15 · Scheduling framing**: do not pitch "end-to-end incl. scheduling." Drafts use a **non-time CTA** ("NIC will coordinate a call"); `verify` enforces no invented times. `send`/`schedule` remain WIP (§12).
