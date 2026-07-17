@@ -78,24 +78,34 @@ An agent is a declarative spec the supervisor knows how to launch:
 AgentSpec(
   name="enricher", runtime="feynman", skill="entity-enrichment",
   tools=["web_search","fetch_content","document_parse","write","read"],
-  lifecycle="pool", pool_size=2, model=None,  # None = current settings (deepseek-v4-pro)
+  lifecycle="pool", pool_size=2,
+  model="deepseek/deepseek-v4-flash",  # PINNED: only funded/allowed model (see §8, §11)
 )
 ```
 
 ### RPC protocol (verified on both `pi` and `feynman`)
 
-Launch: `pi --mode rpc --session-id <w> --skill <path> --tools <…>` / `feynman --mode rpc --new-session`.
+Launch: `pi --model deepseek/deepseek-v4-flash --mode rpc --session-id <w> --skill <path> --tools <…>`.
+Transport must **keep stdin open** for the life of the worker (piping one line + EOF kills the process before the reply streams).
 
 ```
 →  {"id": N, "type": "prompt", "message": "<task text>"}
-←  … streamed event lines (assistant deltas, tool calls, extension_ui_request/widget) …
-←  {"id": N, "type": "response", "command": "prompt", "success": true}
+←  {"id": N, "type": "response", "command": "prompt", "success": true}   # ACK ONLY — not completion
+←  {"type":"agent_start"} {"type":"turn_start"}
+←  {"type":"message_start"|"message_end", ...}                          # user + assistant messages
+←  {"type":"turn_end",  "message": {role:"assistant", content:[{text}], usage:{...cost}, stopReason}}
+←  {"type":"agent_end", "messages":[...], "willRetry": <bool>}
+←  ( {"type":"auto_retry_start"} … loop … {"type":"auto_retry_end","success":<bool>} )?   # pi's own retry
+←  {"type":"agent_settled"}                                             # TERMINAL
 ```
 
-**Transport rules:**
-- The request discriminator is `type`; the content field is **`message`** (verified — `text`/`prompt`/`content` fail).
-- Collect event lines by matching `id` until the terminal `{"type":"response", id:N}`.
+**Transport rules (corrected from preflight — this is the #1 thing agents must get right):**
+- Request discriminator is `type`; content field is **`message`** (verified — `text`/`prompt`/`content` fail).
+- The `{id, success:true}` line is an **acknowledgment**, NOT completion. Do **not** treat it as done.
+- **Completion = `{"type":"agent_settled"}`.** Assistant output lives in `turn_end.message.content[].text` and `agent_end.messages[]`. Per-turn `usage.cost` is available for telemetry.
+- pi has **built-in auto-retry** (3× exponential backoff) on transient/model errors — the supervisor should NOT duplicate this; it only handles process death + lease reclaim. A final failure ends `auto_retry_end.success=false` then `agent_settled`.
 - **Ignore** `extension_ui_request` / `setWidget` event lines (feynman emits them).
+- Errors surface as `turn_end.message.stopReason="error"` + `errorMessage` (e.g. `429 Insufficient balance`) — detect and route to job failure after pi's own retries exhaust.
 
 ### Isolation & lifecycle
 
@@ -295,8 +305,9 @@ The 3 existing skills in `.feynman/agent/skills/` are the agents' instruction se
 | Supervisor | `asyncio` |
 | Store | Postgres 16 + pgvector (`pgvector/pgvector:pg16`) |
 | DB driver | `asyncpg` (LISTEN/NOTIFY, SKIP LOCKED) |
-| Embeddings | `sentence-transformers` · `keepitreal/vietnamese-sbert` (384-d) |
-| Agent runtimes | pi + feynman via `--mode rpc` |
+| Embeddings | `sentence-transformers` · `keepitreal/vietnamese-sbert` — **derive vector dim at model load** (encode a sample, read `.shape`; likely 768, not the research doc's 384). Migration reads dim from config, never hardcodes. |
+| Agent model | **`deepseek/deepseek-v4-flash`** pinned for all agents (zai has no balance; deepseek-v4-pro not used for now) |
+| Agent runtimes | pi + feynman via `--mode rpc` (stdin held open; terminal = `agent_settled`) |
 | API / dashboard | FastAPI (+ HTMX or thin Next.js) |
 | Migrations | plain SQL |
 
@@ -380,7 +391,7 @@ Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Venture
 
 | Risk | Mitigation |
 |---|---|
-| Concurrent `deepseek-v4-pro` agents hit rate/cost limits | small `pool_size` + global concurrency cap in supervisor |
+| Agent model balance / rate limits | pinned to funded `deepseek-v4-flash`; small `pool_size` + global concurrency cap; rely on pi's built-in retry, route final 429s to job failure |
 | Warm feynman session context bleed across crawl targets | per-job session reset; cycle process every N jobs |
 | Fully-automated data may hallucinate | mandatory `source_url` + provenance audit gate |
 | Orphaned agent processes after supervisor crash | `boot_epoch` tagging + kill prior-epoch orphans on reconcile |
