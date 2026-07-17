@@ -3,3 +3,4 @@
 .claude/plans/
 .claude/session-logs/
 Claude-Sessions/
+*.swp
