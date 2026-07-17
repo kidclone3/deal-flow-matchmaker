@@ -329,6 +329,7 @@ The 3 existing skills in `.feynman/agent/skills/` are the agents' instruction se
 | Agent model | **`deepseek/deepseek-v4-flash`** pinned for all agents (zai has no balance; deepseek-v4-pro not used for now) |
 | Agent runtimes | pi + feynman via `--mode rpc` (stdin held open; terminal = `agent_settled`) |
 | API / dashboard | FastAPI (+ HTMX or thin Next.js) |
+| Observability | `structlog` (JSON logs + correlation IDs); `llm_usage` table for cost; `/metrics` for pool/queue health (§13) |
 | Migrations | plain SQL |
 
 ```
@@ -336,7 +337,8 @@ deal-flow-matchmaker/
 ├─ spine/{supervisor,transport,pools,sagas,store}.py
 │  └─ matcher/{__init__,llm_judge}.py   # Matcher port + v1 adapter; embedding/graphrag added later
 ├─ agents/specs.yaml            # declarative agent registry
-├─ api/app.py                   # FastAPI: /jobs /events /sagas /workers /entities /matches
+├─ api/app.py                   # FastAPI: /jobs /events /sagas /workers /entities /matches /metrics /costs
+├─ spine/telemetry.py           # structlog config, correlation IDs, llm_usage capture
 ├─ dashboard/                   # minimal live view
 ├─ migrations/*.sql
 ├─ seed/                        # NIC 25 startups + curated VN investors
@@ -402,7 +404,7 @@ Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Venture
 | **0 · Backbone** | compose Postgres, transport, pool, supervisor + unit tests (lease/idempotency/RPC framing) | trivial RPC round-trip persisted; crash-reclaim test green |
 | **1 · Onboarding saga** | seed → feynman enrich/extract → code `link` (profile + edges) + contract tests | 3 real NIC startups onboarded w/ provenance + relationships in `edges` |
 | **2 · Outreach saga** | rule-filter → `LlmJudgeMatcher` (pi) → pi draft → pi verify + invariant tests | startup → ranked+explained partners + verified draft |
-| **3 · Dashboard + API** | FastAPI + simple live view | watch a full run advance on screen |
+| **3 · Dashboard + API + observability** | FastAPI + live view; structured logs w/ correlation IDs; `llm_usage` cost capture; `/metrics` + infra & cost panels | watch a full run advance on screen with live cost + pool health |
 | **4 · Hardening** | crash/idempotency/session-hygiene suite | kill worker mid-job → no double-effect, auto-recovery |
 | **5 · E2E ACCEPTANCE** | scale seed to full NIC set + VN investors; run A1–A5; provenance audit; code review | **all of A1–A5 pass from a cold `docker compose up`** — the deliverable |
 
@@ -427,3 +429,55 @@ Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Venture
 - feynman discovery agent for open-ended investor discovery.
 - **`EmbeddingMatcher`** (SBERT + pgvector) — plug into the `Matcher` port if partner count crosses ~1000.
 - **`GraphRagMatcher`** + connection-visualization dashboard panel — consumes the `edges` table (built from day 1), proximity/path ranking (SocioLink-style). Pure addition, no saga/spine change.
+
+---
+
+## 13. Observability, Cost & Guardrails
+
+Most of this is promoting substrate the design already has (`events`, `workers`, RPC `usage.cost`) into first-class features. Kept Postgres-native — no extra infra to run for the demo.
+
+### 13.1 Tracing / structured logs
+
+- **Correlation IDs on everything**: every log line and DB row carries `trace_id` (per top-level pipeline run), `saga_id`, `job_id`, `worker_id`. One agent call is fully reconstructable end-to-end.
+- **Structured JSON logs** (structlog) to stdout + file — one event per line, machine-parseable.
+- **`events` table = the durable trace** (already designed): step transitions, agent starts/ends, retries, failures. The dashboard's event-log stream reads from here.
+- **Per-step timing** persisted (queued_at, leased_at, done_at) so latency per stage/agent is queryable.
+- OpenTelemetry span export is a WIP seam (add an OTLP exporter later); not run for the demo.
+
+### 13.2 LLM cost tracking
+
+The RPC stream already carries `turn_end.message.usage` (`input`/`output`/`cache` tokens + `cost`). The transport captures it per turn into:
+
+```sql
+CREATE TABLE llm_usage (
+  id           BIGSERIAL PRIMARY KEY,
+  trace_id     TEXT, saga_id TEXT, job_id BIGINT,
+  agent        TEXT NOT NULL, runtime TEXT, model TEXT,
+  tokens_in    INT, tokens_out INT, cache_read INT, cache_write INT,
+  cost_usd     NUMERIC(12,6),
+  created_at   TIMESTAMPTZ DEFAULT now()
+);
+```
+
+Aggregate views: **cost per saga, per agent type, per model, per run**. Dashboard shows running total + cost-per-onboarded-entity + cost-per-match. Directly serves the cost-control concern of pinning `deepseek-flash`.
+
+### 13.3 Infra monitoring
+
+- **Pool health** from the `workers` table: live/idle/busy/dead counts, `restart_count`, `jobs_since_reset`, heartbeat age.
+- **Queue health**: `jobs` depth by stage/status, lease-reclaim rate, dead-letter count.
+- **DB health**: connection pool stats; compose already has a Postgres `healthcheck`.
+- Exposed via `GET /metrics` (JSON; Prometheus text format = WIP) and a dashboard **infra panel**. A worker going dead or a queue backing up is visible at a glance.
+
+### 13.4 Guardrails (deliberately light — agree they're mostly not needed)
+
+Guardrails are already covered by existing mechanisms rather than a separate framework:
+
+| Concern | Covered by |
+|---|---|
+| Hallucinated outreach content | `verify` step (LLM-as-judge) |
+| Fabricated/unsourced data | mandatory `source_url` + provenance audit (§9) |
+| Agent capability confinement | per-agent tool allowlists (a crawler can't write outside its job dir) |
+| Runaway cost / rate limits | global concurrency cap + `pool_size` + `llm_usage` budget tracking |
+| PII on individuals | enforced in `entity-enrichment` skill (`pii_blocked`) |
+
+A dedicated policy-guardrail layer stays a **WIP seam** — added only if a real need appears. No extra guardrail work in v1.
