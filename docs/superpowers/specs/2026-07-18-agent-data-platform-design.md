@@ -8,7 +8,7 @@
 
 ## 1. Summary
 
-Build the deal-flow matchmaker (problem #135) as a **data platform whose workers are AI agent runtimes**. The compute at the fuzzy edges — crawling, enrichment, extraction, match explanation, draft generation, verification — runs inside **isolated `feynman` and `pi` processes** driven over a **stdio JSON-RPC** protocol. A **deterministic Python spine** (supervisor + Postgres) owns storage, orchestration, the vector index, and all irreversible I/O.
+Build the deal-flow matchmaker (problem #135) as a **data platform whose workers are AI agent runtimes**. The compute at the fuzzy edges — crawling, enrichment, extraction, match explanation, draft generation, verification — runs inside **isolated `feynman` and `pi` processes** driven over a **stdio JSON-RPC** protocol. A **deterministic Python spine** (supervisor + Postgres) owns storage, orchestration, a pluggable ranking `Matcher` (v1 LLM-as-judge; embedding/Graph-RAG later), and all irreversible I/O.
 
 The pipeline is modeled as **orchestration sagas** whose event log lives in Postgres (no message queue). The system is **fully automated — no human-in-the-loop** — so a **data-quality/provenance audit** is the safeguard against hallucinated data.
 
@@ -16,9 +16,9 @@ The pipeline is modeled as **orchestration sagas** whose event log lives in Post
 
 A cold `docker compose up postgres` → start supervisor → seed/trigger produces:
 
-- **A1** ≥10 real NIC startups onboarded (enriched profile + 384-d embedding, every field carrying a `source_url`).
+- **A1** ≥10 real NIC startups onboarded (enriched profile + relationships in `edges`, every field carrying a `source_url`).
 - **A2** ≥10 real Vietnam-based investors onboarded as partners, with provenance.
-- **A3** Every startup has ranked matches: top-K partners + composite score + LLM rationale + verified VI/EN draft.
+- **A3** Every startup has ranked matches: top-K partners + fit score + LLM rationale + verified VI/EN draft (via `LlmJudgeMatcher`).
 - **A4** A simple dashboard lists entities; clicking a startup shows its ranked matches + rationale + draft.
 - **A5** The whole thing is reproducible from zero via one scripted run.
 
@@ -39,6 +39,7 @@ Numbers are targets, adjustable.
 | D7 | Human approval | **Removed** — fully automated; provenance audit is the safeguard |
 | D8 | Side effects | `send`/`schedule` **deferred to WIP**; pipeline currently side-effect-free |
 | D9 | Infra | **Docker Compose for `postgres` + `api`**; supervisor+pools on host; pi/feynman containerization supported later via a Launcher seam |
+| D10 | Ranking | Behind a **`Matcher` port**. v1 = `LlmJudgeMatcher` (no embeddings). `EmbeddingMatcher` / `GraphRagMatcher` are pluggable later — one-line config swap. Relationships captured in an `edges` table from day 1 so the Graph-RAG swap is data-ready. |
 
 ---
 
@@ -49,7 +50,7 @@ Four layers:
 | Layer | Contents | Agent or code |
 |---|---|---|
 | **Spine** | Supervisor (reconciler, scheduler, DAG engine, pool manager), RPC transport | deterministic Python |
-| **Store** | Postgres + pgvector (entities, artifacts, matches, jobs, events, saga_instances, workers) | code |
+| **Store** | Postgres (entities, edges, artifacts, matches, jobs, events, saga_instances, workers; +pgvector later) | code |
 | **Agent fleet** | isolated feynman/pi runtimes running the 3 domain skills + a verify skill | agents |
 | **Edges** | data sources in; email/calendar out (WIP) | external |
 
@@ -57,13 +58,13 @@ Four layers:
                     ┌──────────────── SPINE (deterministic Python) ────────────────┐
  data sources ───►  │  Supervisor ──► jobs (SKIP LOCKED) ──► RPC transport ──► pools │
  (NIC lists, web)   │      ▲                                          │              │
-                    │      │   Postgres + pgvector  ◄── read/write ───┘  (blackboard)│
+                    │      │   Postgres (blackboard + event log + graph)  ◄─ r/w ──┘ │
                     │      └──── DAG advances on artifact/event writes ──────────────│
                     └───────────────────────────────────────────────────────────────┘
    Agent pools (star RPC to supervisor):
    • feynman  → enrich / extract           (web tools)
    • pi       → draft / verify             (skills, cheap)
-   Deterministic spine steps: ingest, embed+index, match(rank), (send/schedule = WIP)
+   Deterministic spine steps: ingest, link (profile+edges), rule-filter, match via Matcher port, (send/schedule = WIP)
 ```
 
 The DB **is** the blackboard: agents read an input artifact and write an output artifact; the supervisor reacts to writes and advances the stage DAG. Agents coordinate only through shared state.
@@ -130,7 +131,8 @@ The supervisor only sees `RpcChannel`; where the runtime runs is a config swap.
 ### 5.1 Storage schema (Postgres + pgvector)
 
 ```sql
-CREATE EXTENSION IF NOT EXISTS vector;
+-- pgvector NOT required for v1 (LlmJudgeMatcher). Enable + add the embedding column
+-- only when EmbeddingMatcher is plugged in later.
 
 -- unified startups + partners
 CREATE TABLE entities (
@@ -138,12 +140,24 @@ CREATE TABLE entities (
   type          TEXT NOT NULL,          -- startup | investor | corporation | university | research_institution
   name          TEXT NOT NULL,
   profile       JSONB NOT NULL,          -- provenance-tracked fields ({value, source_url, confidence})
-  embedding     vector(384),
   status        TEXT NOT NULL DEFAULT 'seeded',  -- seeded | enriching | ready
   created_at    TIMESTAMPTZ DEFAULT now(),
   updated_at    TIMESTAMPTZ DEFAULT now()
+  -- embedding vector(N)  -- added later by EmbeddingMatcher migration; dim derived from model
 );
-CREATE INDEX ON entities USING ivfflat (embedding vector_cosine_ops);
+
+-- relationships graph (captured from enrichment output from day 1; v1 matcher ignores it,
+-- GraphRagMatcher + connection-viz consume it later)
+CREATE TABLE edges (
+  id          BIGSERIAL PRIMARY KEY,
+  src_id      TEXT NOT NULL,            -- entity id (may reference a not-yet-onboarded name)
+  dst_id      TEXT NOT NULL,
+  kind        TEXT NOT NULL,            -- invested_in | founded_by_alumni_of | pilot_with | co_invested | same_sector
+  source_url  TEXT,                     -- provenance (same discipline as profiles)
+  payload     JSONB,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (src_id, dst_id, kind)
+);
 
 -- raw agent outputs (blackboard cells / audit trail)
 CREATE TABLE artifacts (
@@ -172,7 +186,7 @@ CREATE TABLE matches (
 CREATE TABLE jobs (
   id               BIGSERIAL PRIMARY KEY,
   saga_id          TEXT NOT NULL,
-  stage            TEXT NOT NULL,          -- enrich | extract | embed | match | draft | verify
+  stage            TEXT NOT NULL,          -- enrich | extract | link | filter | match | draft | verify
   agent            TEXT,                   -- agent name (null for code stages)
   input_ref        JSONB,
   status           TEXT NOT NULL DEFAULT 'ready', -- ready | leased | done | failed | dead
@@ -258,23 +272,27 @@ COMMIT;
 ### Saga 1 — Onboarding (per entity) · forward-recovery only
 
 ```
-ingest ─► enrich ─► extract ─► embed+index ─► EntityReady
-(code)   feynman    feynman     (code: SBERT + pgvector)
+ingest ─► enrich ─► extract ─► link ─► EntityReady
+(code)   feynman    feynman    (code: upsert profile + edges)
 ```
-Pure computation. Any step fails → retry forward. No compensations.
+Pure computation. Any step fails → retry forward. No compensations. `link` persists the entity profile and writes any relationships the enrichment surfaced into `edges` (graph-ready). No embedding step in v1.
 
 ### Saga 2 — Outreach (per startup) · forward-recovery only (currently)
 
 ```
-match ─► draft ─► verify ─► OutreachReady (matches.status='draft_ready')
-(code)   (pi)     (pi: LLM-as-judge)
+rule-filter ─► match+explain ─► draft ─► verify ─► OutreachReady (matches.status='draft_ready')
+(code)         Matcher port      (pi)     (pi: LLM-judge)
+               (v1: pi LlmJudge)
 ```
 
 | Step | Actor | Success event | On failure |
 |---|---|---|---|
-| match (rank) | code (rule filter + pgvector search) | `MatchesRanked` | retry forward |
+| rule-filter | code (sector/stage/geo/purpose) | — | retry forward |
+| match+explain | **`Matcher` port** — v1 `LlmJudgeMatcher` (pi ranks + explains the filtered handful in one call) | `MatchesRanked` | retry forward |
 | draft | pi · dealflow-match §3–4 prompts | `DraftReady` | retry forward |
 | verify | pi · draft-verify (checks facts/PII/language, no invented times) | `Verified` | reject → retry draft w/ feedback (max N) → dead-letter |
+
+The `Matcher` port makes ranking pluggable (D10): `EmbeddingMatcher` and `GraphRagMatcher` drop in later with no saga change.
 
 **WIP seam (deferred):** `send` (Gmail API, `UNIQUE(saga_id,'send')` guard, compensation = retraction) and `schedule` (Calendar API, compensation = event delete). The compensation registry and `dry_run` adapter toggle are designed in but not wired.
 
@@ -288,9 +306,10 @@ The 3 existing skills in `.feynman/agent/skills/` are the agents' instruction se
 |---|---|---|
 | enrich | feynman · `entity-enrichment` | — |
 | extract | feynman · `profile-extraction` | — |
-| embed+index | **code** (`embed.py`) | SBERT + pgvector (was dealflow-match Stage 2) |
-| match (rank) | **code** | dealflow-match Stages 1–2 |
-| draft | pi · `dealflow-match` §3–4 | agent uses the skill's explanation + email prompts |
+| link | **code** | upsert profile + write relationships to `edges` |
+| rule-filter | **code** | dealflow-match Stage 1 |
+| match+explain | pi via `Matcher` port (v1 `LlmJudgeMatcher`) · `dealflow-match` §3 | Stage 2 becomes an LLM-judge call, not SBERT |
+| draft | pi · `dealflow-match` §4 | agent uses the skill's email prompts |
 | verify | pi · `draft-verify` (new tiny skill) | — |
 
 `entity-enrichment` mandates `source_url` per field — this is what makes the provenance audit (§9) possible.
@@ -303,9 +322,10 @@ The 3 existing skills in `.feynman/agent/skills/` are the agents' instruction se
 |---|---|
 | Language / deps | Python 3.12, **uv** |
 | Supervisor | `asyncio` |
-| Store | Postgres 16 + pgvector (`pgvector/pgvector:pg16`) |
+| Store | Postgres 16 (plain `postgres:16` for v1; `pgvector/pgvector:pg16` only when EmbeddingMatcher lands) |
 | DB driver | `asyncpg` (LISTEN/NOTIFY, SKIP LOCKED) |
-| Embeddings | `sentence-transformers` · `keepitreal/vietnamese-sbert` — **derive vector dim at model load** (encode a sample, read `.shape`; likely 768, not the research doc's 384). Migration reads dim from config, never hardcodes. |
+| Ranking | **`Matcher` port** — v1 `LlmJudgeMatcher` (pi, deepseek-flash). No embeddings/pgvector in v1. |
+| Embeddings (later) | `EmbeddingMatcher`: `sentence-transformers` · `keepitreal/vietnamese-sbert` — derive vector dim at model load (likely 768); migration reads dim from config, never hardcodes. |
 | Agent model | **`deepseek/deepseek-v4-flash`** pinned for all agents (zai has no balance; deepseek-v4-pro not used for now) |
 | Agent runtimes | pi + feynman via `--mode rpc` (stdin held open; terminal = `agent_settled`) |
 | API / dashboard | FastAPI (+ HTMX or thin Next.js) |
@@ -313,7 +333,8 @@ The 3 existing skills in `.feynman/agent/skills/` are the agents' instruction se
 
 ```
 deal-flow-matchmaker/
-├─ spine/{supervisor,transport,pools,sagas,store,embed}.py
+├─ spine/{supervisor,transport,pools,sagas,store}.py
+│  └─ matcher/{__init__,llm_judge}.py   # Matcher port + v1 adapter; embedding/graphrag added later
 ├─ agents/specs.yaml            # declarative agent registry
 ├─ api/app.py                   # FastAPI: /jobs /events /sagas /workers /entities /matches
 ├─ dashboard/                   # minimal live view
@@ -330,7 +351,7 @@ deal-flow-matchmaker/
 ```yaml
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: postgres:16      # swap to pgvector/pgvector:pg16 when EmbeddingMatcher lands
     environment: {POSTGRES_DB: dealflow, POSTGRES_USER: dealflow, POSTGRES_PASSWORD: dealflow}
     ports: ["5432:5432"]
     volumes:
@@ -356,7 +377,7 @@ Supervisor + agent pools run on **host** via `LocalProcessLauncher`, connecting 
 
 | Layer | Scope | Asserted | Determinism |
 |---|---|---|---|
-| Unit | store, embed, sagas, transport | lease acquire/expiry/reclaim; idempotency uniqueness; SBERT dim=384; pgvector ranking; event-fold→projection; RPC collect-by-id + ignore ui events | fully deterministic — **TDD** |
+| Unit | store, matcher, sagas, transport | lease acquire/expiry/reclaim; idempotency uniqueness; rule-filter correctness; `edges` upsert idempotency; event-fold→projection; RPC collect-by-id, terminal=`agent_settled`, ignore ui events | fully deterministic — **TDD** |
 | RPC integration | real pi + feynman, cheap prompts | worker answers trivial prompt; feynman has `web_search`; **kill-mid-job → reclaimed + requeued** | deterministic control flow |
 | Agent contract | enricher/extractor/drafter/verifier | JSON matches schema; **invariants**: no PII in angel profiles, no invented times/metrics, `source_url` present | schema + invariants |
 | E2E acceptance | full pipeline on real seed | A1–A5 | counts asserted + eyeball |
@@ -379,8 +400,8 @@ Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Venture
 | Phase | Adds | Exit gate |
 |---|---|---|
 | **0 · Backbone** | compose Postgres, transport, pool, supervisor + unit tests (lease/idempotency/RPC framing) | trivial RPC round-trip persisted; crash-reclaim test green |
-| **1 · Onboarding saga** | seed → feynman enrich/extract → code embed+index + contract tests | 3 real NIC startups onboarded w/ provenance + vectors |
-| **2 · Outreach saga** | vector match → pi draft → pi verify + invariant tests | startup → ranked partners + verified draft |
+| **1 · Onboarding saga** | seed → feynman enrich/extract → code `link` (profile + edges) + contract tests | 3 real NIC startups onboarded w/ provenance + relationships in `edges` |
+| **2 · Outreach saga** | rule-filter → `LlmJudgeMatcher` (pi) → pi draft → pi verify + invariant tests | startup → ranked+explained partners + verified draft |
 | **3 · Dashboard + API** | FastAPI + simple live view | watch a full run advance on screen |
 | **4 · Hardening** | crash/idempotency/session-hygiene suite | kill worker mid-job → no double-effect, auto-recovery |
 | **5 · E2E ACCEPTANCE** | scale seed to full NIC set + VN investors; run A1–A5; provenance audit; code review | **all of A1–A5 pass from a cold `docker compose up`** — the deliverable |
@@ -404,3 +425,5 @@ Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Venture
 - `send` (Gmail) + `schedule` (Calendar) steps, their compensations, and the `dry_run` adapter toggle.
 - `ContainerLauncher` + `runtime/Dockerfile` + compose `agent-runtime` service (`profiles: [full]`).
 - feynman discovery agent for open-ended investor discovery.
+- **`EmbeddingMatcher`** (SBERT + pgvector) — plug into the `Matcher` port if partner count crosses ~1000.
+- **`GraphRagMatcher`** + connection-visualization dashboard panel — consumes the `edges` table (built from day 1), proximity/path ranking (SocioLink-style). Pure addition, no saga/spine change.
