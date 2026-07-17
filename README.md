@@ -92,6 +92,35 @@ The spine is a **reconciler**, not the record — Postgres holds desired + lease
   (R7); the current supervisor goes further, spawning a fresh process per job (N=1) so
   warm context can't bleed across targets.
 
+## Acceptance run (Phase 5 — cold-boot E2E)
+
+The North Star (§9) was verified from a true cold boot (`docker compose down -v`) on the
+full seed — 25 startups + 20 investors + 7 corporations + 4 universities + 1 research
+institution (57 entities). Exact reproducible path (A5):
+
+```bash
+docker compose down -v && docker compose up -d postgres   # 1. clean Postgres
+uv run python scripts/bootstrap.py                        # 2. migrate + seed 57 + enqueue
+MAX_CONCURRENCY=6 uv run python -m spine.supervisor --drain   # 3. onboard (enrich→extract→link)
+uv run python scripts/outreach.py --all                   # 4. enqueue outreach for 25 startups
+MAX_CONCURRENCY=6 uv run python -m spine.supervisor --drain   # 5. filter→match→draft→verify
+uv run uvicorn api.app:app --port 8000                    # 6. dashboard at http://localhost:8000
+```
+
+Measured results (deepseek/deepseek-v4-flash only, zero dead/failed jobs):
+
+| North Star | Result |
+|---|---|
+| A1 | 25 startups onboarded; 23 with real `source_url` provenance, fields shaped `{value, source_url, confidence}`, unfound fields `confidence:"unavailable"` (2 sparse-footprint startups per R8) |
+| A2 | 32 partners across all 4 types (20 investor / 7 corporation / 4 university / 1 research) with provenance; 654 relationship `edges` |
+| A3 | All 25 startups have 5 ranked+explained (EN/VI rationale) + verified bilingual drafts = 125 `draft_ready` matches; cohort spans investor/corporation/university |
+| A4 | `GET /entities` (57) → `GET /matches?startup_id=…` (scored, drafted) → dashboard drill-down |
+| A5 | The 6 commands above, from zero |
+
+**Cost budget (R14):** the entire run cost **$1.67** — ~$0.029 per onboarded entity,
+~$0.013 per match (enrich/feynman dominates at $1.17; pi draft+verify+match ≈ $0.39).
+Watch it live at `GET /costs`.
+
 ## Tests
 
 ```bash
