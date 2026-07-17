@@ -16,9 +16,9 @@ The pipeline is modeled as **orchestration sagas** whose event log lives in Post
 
 A cold `docker compose up postgres` → start supervisor → seed/trigger produces:
 
-- **A1** ≥10 real NIC startups onboarded (enriched profile + relationships in `edges`, every field carrying a `source_url`).
-- **A2** ≥10 real Vietnam-based investors onboarded as partners, with provenance.
-- **A3** Every startup has ranked matches: top-K partners + fit score + LLM rationale + verified VI/EN draft (via `LlmJudgeMatcher`).
+- **A1** ≥10 real NIC startups onboarded (enriched profile + relationships in `edges`; every **populated** field carries a `source_url`, unfound fields marked `confidence:"unavailable"`). *(A1 wording per R8.)*
+- **A2** ≥15 real partners onboarded across **all four types** — investors + corporations + universities/research institutions — with provenance. (Seed: 20 investors, 7 corporations, 5 universities/research.)
+- **A3** Every startup has ranked matches spanning the partner types its `looking_for` implies: top-K partners + fit score + LLM rationale + verified VI/EN draft (via `LlmJudgeMatcher`).
 - **A4** A simple dashboard lists entities; clicking a startup shows its ranked matches + rationale + draft.
 - **A5** The whole thing is reproducible from zero via one scripted run.
 
@@ -341,7 +341,7 @@ deal-flow-matchmaker/
 ├─ spine/telemetry.py           # structlog config, correlation IDs, llm_usage capture
 ├─ dashboard/                   # minimal live view
 ├─ migrations/*.sql
-├─ seed/                        # NIC 25 startups + curated VN investors
+├─ seed/                        # startups.json (25) + investors.json (20) + corporations.json (7) + universities.json (5)
 ├─ runtime/Dockerfile           # STUB: pi+feynman baked (wired later)
 ├─ docker-compose.yml           # postgres + api
 ├─ .feynman/agent/skills/       # entity-enrichment · profile-extraction · dealflow-match (+ draft-verify)
@@ -393,7 +393,7 @@ Per team standards: **present test plan before code; TDD the deterministic spine
 
 ### "Find investors in Vietnam" approach
 
-Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Ventures, VinVentures, 500 Global VN, Nextrans, ThinkZone, Genesia, Touchstone, …) → feynman enriches each (reliable). An optional feynman **discovery agent** (web-search for more names) appends as a bonus, not the backbone.
+Seed **real named partners across all four types** → feynman enriches each (reliable): 20 investors (Mekong Capital, Do Ventures, VinVentures, 500 Global VN, …), 7 corporations (FPT, Viettel, VinGroup, EVN, …), 5 universities/research (VNU, HUST, Phenikaa, VAST). An optional feynman **discovery agent** (web-search for more names) appends as a bonus, not the backbone. Seed files committed under `seed/`.
 
 ---
 
@@ -406,7 +406,7 @@ Seed ~15–20 **real known VN funds/angels by name** (Mekong Capital, Do Venture
 | **2 · Outreach saga** | rule-filter → `LlmJudgeMatcher` (pi) → pi draft → pi verify + invariant tests | startup → ranked+explained partners + verified draft |
 | **3 · Dashboard + API + observability** | FastAPI + live view; structured logs w/ correlation IDs; `llm_usage` cost capture; `/metrics` + infra & cost panels | watch a full run advance on screen with live cost + pool health |
 | **4 · Hardening** | crash/idempotency/session-hygiene suite | kill worker mid-job → no double-effect, auto-recovery |
-| **5 · E2E ACCEPTANCE** | scale seed to full NIC set + VN investors; run A1–A5; provenance audit; code review | **all of A1–A5 pass from a cold `docker compose up`** — the deliverable |
+| **5 · E2E ACCEPTANCE** | onboard full seed (25 startups + 32 partners across 4 types); run A1–A5; provenance audit; code review | **all of A1–A5 pass from a cold `docker compose up`** — the deliverable |
 
 ---
 
@@ -490,7 +490,7 @@ An independent design review (2026-07-18) found gaps that would break the E2E ru
 
 ### Blockers
 
-**R1 · Multi-stakeholder scope — EXPLICIT DECISION.** Problem #135's differentiator is matching startups to corporations + universities + research institutions *and* investors. v1 seed currently has investors only. → *Decision recorded separately; if investor-only, the North Star is narrowed on purpose and stated as such; if broadened, a ~5–7 corporation + ~3–5 university/research seed is added (candidates from research doc: FPT, Viettel, VinGroup, EVN, Heineken VN; universities: VNU, HUST, Phenikaa).*
+**R1 · Multi-stakeholder scope — RESOLVED (broadened).** Decision: v1 covers all four partner types. Seed now includes `seed/corporations.json` (7: FPT, Viettel, VinGroup, EVN, Heineken VN, Cốc Cốc, HDBank) and `seed/universities.json` (5: VNU, HUST, Phenikaa, VNU-HCM UIT, VAST — mix of `university` + `research_institution`). This restores problem #135's actual differentiator: startups matching corporations (pilots/partnership), universities/research (R&D collaboration), and investors (funding).
 
 **R2 · Rule-filter must not collapse to zero.** Seed startups lack `stage`/`looking_for`, and raw sector tags won't set-intersect (`enterprise_ai` vs `ai`). Resolution:
 - The deterministic filter treats **missing signals as pass-through** with a `low_confidence_filter` flag (never a hard drop); default `startup.looking_for=["funding"]` when unknown.
