@@ -19,3 +19,11 @@ AGENT_TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "240"))
 # a still-working agent's lease expires and a redundant duplicate is dispatched. Keep
 # LEASE_SECONDS > AGENT_TIMEOUT.
 LEASE_SECONDS = int(os.environ.get("LEASE_SECONDS", str(AGENT_TIMEOUT + 60)))
+
+# Outreach saga (spec §6 Saga 2). Candidate handful sent to the LLM judge, and how many
+# top matches get a drafted/verified email.
+MATCH_MAX_CANDIDATES = int(os.environ.get("MATCH_MAX_CANDIDATES", "8"))
+MATCH_TOP_K = int(os.environ.get("MATCH_TOP_K", "5"))
+
+# Max attempts for a retryable sub-job before dead-letter (draft/verify retry loop, R5).
+MAX_ATTEMPTS = int(os.environ.get("MAX_ATTEMPTS", "3"))

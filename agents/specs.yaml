@@ -20,3 +20,26 @@ agents:
     skill: .feynman/agent/skills/profile-extraction
     tools: [fetch_content, document_parse, read, write]
     pool_size: 2
+
+  # Outreach saga (spec §6 Saga 2). pi = reasoning runtime (D4), cheap; no web tools.
+  # match is an agent-backed stage (R12): the LlmJudgeMatcher runs this pi worker.
+  matcher:
+    runtime: pi
+    stage: match
+    skill: .feynman/agent/skills/dealflow-match
+    tools: [read]
+    pool_size: 1
+
+  drafter:
+    runtime: pi
+    stage: draft
+    skill: .feynman/agent/skills/dealflow-match
+    tools: [read]
+    pool_size: 1
+
+  verifier:
+    runtime: pi
+    stage: verify
+    skill: .feynman/agent/skills/draft-verify
+    tools: [read]
+    pool_size: 1

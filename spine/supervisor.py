@@ -16,9 +16,10 @@ import os
 import signal
 import uuid
 
-from . import config, pools, sagas, telemetry
+from . import config, outreach, pools, sagas, telemetry
+from .matcher.llm_judge import LlmJudgeMatcher
 from .store import Store
-from .transport import LocalProcessLauncher, ProcessDied
+from .transport import LocalProcessLauncher, ProcessDied, RpcResult
 
 log = telemetry.get_logger("supervisor")
 
@@ -39,6 +40,9 @@ class Supervisor:
         self.launcher = launcher
         self.specs = pools.load_specs(specs_path)
         self.by_stage = pools.specs_by_stage(self.specs)
+        # Both sagas drain in one supervisor run: onboarding + outreach stages.
+        self._all_stages = sagas.ONBOARDING_STAGES + outreach.OUTREACH_STAGES
+        self._agent_stages = sagas.AGENT_STAGES | outreach.OUTREACH_AGENT_STAGES
         self._sem = asyncio.Semaphore(config.MAX_CONCURRENCY)
         self._stop = asyncio.Event()
 
@@ -84,7 +88,7 @@ class Supervisor:
                     await asyncio.sleep(0.1)
                     continue
                 job = await self.store.acquire_job(
-                    worker_id=f"sup:{self.boot_epoch}", stages=sagas.ONBOARDING_STAGES,
+                    worker_id=f"sup:{self.boot_epoch}", stages=self._all_stages,
                 )
                 if job is None:
                     wake.clear()
@@ -106,12 +110,21 @@ class Supervisor:
         telemetry.bind(job_id=job_id, saga_id=job["saga_id"],
                        trace_id=job["trace_id"], stage=stage)
         try:
-            if stage in sagas.AGENT_STAGES:
-                await self._run_agent_stage(job)
-            elif stage == "link":
+            if stage in sagas.AGENT_STAGES:              # enrich | extract (feynman)
+                await self._onboard_agent_stage(job)
+            elif stage == "link":                        # code
                 log.info("link_stage", target_id=job["target_id"])
                 await sagas.link(self.store, job)
                 log.info("entity_ready", target_id=job["target_id"])
+            elif stage == "filter":                      # code (outreach)
+                log.info("filter_stage", target_id=job["target_id"])
+                await outreach.filter_stage(self.store, job)
+            elif stage == "match":                       # pi via Matcher port (R12)
+                await self._match_stage(job)
+            elif stage == "draft":                       # pi, per match
+                await self._draft_stage(job)
+            elif stage == "verify":                      # pi, per match
+                await self._verify_stage(job)
             else:
                 log.warning("unknown_stage", stage=stage)
                 await self.store.fail_job(job_id)
@@ -124,16 +137,12 @@ class Supervisor:
         finally:
             telemetry.clear()
 
-    async def _run_agent_stage(self, job) -> None:
-        """Pool-select → fresh RPC process → prompt → validate JSON (R3) → persist +
-        advance. A fresh process per job is the R7 session-hygiene fallback (N=1),
-        guaranteeing isolation between crawl targets without warm-context bleed."""
-        stage = job["stage"]
+    async def _run_worker(self, spec, prompt: str, job) -> RpcResult:
+        """Spawn a fresh RPC process, run one prompt, record usage, kill it. A fresh
+        process per job is the R7 session-hygiene fallback (N=1) — no warm-context bleed
+        between targets. Works for both runtimes (the launcher picks the CLI)."""
         job_id = job["id"]
-        spec = self.by_stage[stage]
         worker_id = f"{spec.name}:{self.boot_epoch}:{job_id}"
-        prompt = await sagas.build_prompt(stage, job, self.store)
-
         async with self._sem:
             ch = await self.launcher.spawn(spec, worker_id)
             pid = ch._proc.pid if ch._proc else None
@@ -157,23 +166,154 @@ class Supervisor:
                 cost_usd=u.cost_usd, trace_id=job["trace_id"],
                 saga_id=job["saga_id"], job_id=job_id,
             )
-
-        if not result.success:
-            log.warning("agent_error", stop_reason=result.stop_reason,
-                        error=result.error_message)
-            status = await self.store.fail_job(job_id)
-            log.info("job_failed", new_status=status)
-            return
-
-        if not sagas.validate(stage, result.data):
-            log.warning("schema_invalid", has_data=result.data is not None)
-            status = await self.store.fail_job(job_id)  # re-arm; prompt strengthens on retry
-            log.info("job_failed", new_status=status)
-            return
-
         cost = sum((u.cost_usd or 0) for u in result.usages)
-        log.info("agent_ok", turns=len(result.usages), cost_usd=round(cost, 6))
+        log.info("agent_turns", turns=len(result.usages), cost_usd=round(cost, 6),
+                 success=result.success)
+        return result
+
+    async def _onboard_agent_stage(self, job) -> None:
+        """enrich/extract (feynman): prompt → validate JSON (R3) → persist + advance."""
+        stage = job["stage"]
+        spec = self.by_stage[stage]
+        prompt = await sagas.build_prompt(stage, job, self.store)
+        result = await self._run_worker(spec, prompt, job)
+        if not result.success or not sagas.validate(stage, result.data):
+            log.warning("agent_reject", stop_reason=result.stop_reason,
+                        error=result.error_message, has_data=result.data is not None)
+            status = await self.store.fail_job(job["id"])  # re-arm; prompt strengthens
+            log.info("job_failed", new_status=status)
+            return
         await sagas.persist_and_advance(self.store, job, result.data)
+
+    async def _startup_id(self, job) -> str:
+        saga = await self.store.get_saga(job["saga_id"])
+        return saga["subject_id"] if saga else job["saga_id"].split("outreach:", 1)[-1]
+
+    async def _match_stage(self, job) -> None:
+        """Agent-backed rank+explain (R12). The Matcher port abstracts ranking; v1
+        LlmJudgeMatcher runs one pi call over the filtered handful, then we persist
+        matches (status='ranked') and fan out per-match draft jobs (R5)."""
+        saga_id, startup_id, job_id = job["saga_id"], job["target_id"], job["id"]
+        startup = await self.store.get_entity(startup_id)
+        art = await self.store.get_artifact(saga_id, "filter", startup_id) or {}
+        cand_ids = [c["partner_id"] for c in art.get("candidates", [])]
+        candidates = [await self.store.get_entity(pid) for pid in cand_ids]
+        candidates = [c for c in candidates if c is not None]
+
+        spec = self.by_stage["match"]
+
+        async def runner(prompt: str) -> RpcResult:
+            return await self._run_worker(spec, prompt, job)
+
+        matcher = LlmJudgeMatcher(runner, top_k=config.MATCH_TOP_K)
+        scored = await matcher.rank(startup, candidates,
+                                    ctx={"retry": (job["attempts"] or 0) > 1})
+        if not scored:
+            log.warning("match_empty")
+            status = await self.store.fail_job(job_id, max_attempts=config.MAX_ATTEMPTS)
+            log.info("job_failed", new_status=status)
+            return
+
+        top = scored[: config.MATCH_TOP_K]
+        for m in top:
+            await self.store.upsert_match(
+                startup_id=startup_id, partner_id=m.partner_id,
+                composite=m.composite, semantic=m.semantic,
+                sector_overlap=m.sector_overlap, rationale_en=m.rationale_en,
+                rationale_vi=m.rationale_vi, trace_id=job["trace_id"], status="ranked",
+            )
+        next_jobs = [{"stage": "draft", "target_id": m.partner_id, "agent": "drafter"}
+                     for m in top]
+        log.info("matches_ranked", count=len(top),
+                 partners=[m.partner_id for m in top])
+        await self.store.complete_and_fanout(
+            job_id=job_id, saga_id=saga_id, event_kind="MatchesRanked",
+            event_payload={"startup_id": startup_id,
+                           "partners": [m.partner_id for m in top]},
+            saga_step="draft", next_jobs=next_jobs, trace_id=job["trace_id"],
+        )
+
+    async def _draft_stage(self, job) -> None:
+        """Per-match draft (pi, dealflow-match §4). Carries verify_feedback on retry (R5)."""
+        saga_id, partner_id, job_id = job["saga_id"], job["target_id"], job["id"]
+        startup_id = await self._startup_id(job)
+        startup = await self.store.get_entity(startup_id)
+        partner = await self.store.get_entity(partner_id)
+        match = await self.store.get_match(startup_id, partner_id) or {}
+        feedback = job.get("verify_feedback")
+        if isinstance(feedback, str):
+            import json as _json
+            feedback = _json.loads(feedback)
+
+        prompt = outreach.draft_prompt(startup, partner, match, verify_feedback=feedback,
+                                       retry=(job["attempts"] or 0) > 1)
+        result = await self._run_worker(self.by_stage["draft"], prompt, job)
+        if not result.success or not outreach.validate("draft", result.data):
+            status = await self.store.fail_job(job_id, max_attempts=config.MAX_ATTEMPTS)
+            log.warning("draft_reject", new_status=status, error=result.error_message)
+            return
+
+        data = result.data
+        await self.store.set_match_draft(startup_id, partner_id,
+                                         data["draft_en"], data["draft_vi"])
+        log.info("draft_ready", partner_id=partner_id)
+        await self.store.complete_and_fanout(
+            job_id=job_id, saga_id=saga_id, event_kind="DraftReady",
+            event_payload={"partner_id": partner_id}, saga_step="verify",
+            next_jobs=[{"stage": "verify", "target_id": partner_id, "agent": "verifier"}],
+            trace_id=job["trace_id"],
+        )
+
+    async def _verify_stage(self, job) -> None:
+        """Per-match verify (pi, draft-verify LLM-judge). pass → draft_ready; fail →
+        re-arm the draft sub-job with feedback (R5), or dead-letter once attempts exhaust."""
+        saga_id, partner_id, job_id = job["saga_id"], job["target_id"], job["id"]
+        startup_id = await self._startup_id(job)
+        startup = await self.store.get_entity(startup_id)
+        partner = await self.store.get_entity(partner_id)
+        match = await self.store.get_match(startup_id, partner_id) or {}
+
+        prompt = outreach.verify_prompt(startup, partner, match,
+                                        retry=(job["attempts"] or 0) > 1)
+        result = await self._run_worker(self.by_stage["verify"], prompt, job)
+        if not result.success or not outreach.validate("verify", result.data):
+            status = await self.store.fail_job(job_id, max_attempts=config.MAX_ATTEMPTS)
+            log.warning("verify_reject", new_status=status, error=result.error_message)
+            return
+
+        data = result.data
+        if data.get("pass"):
+            await self.store.set_match_status(startup_id, partner_id, "draft_ready")
+            log.info("verified", partner_id=partner_id)
+            await self.store.complete_and_fanout(
+                job_id=job_id, saga_id=saga_id, event_kind="Verified",
+                event_payload={"partner_id": partner_id}, saga_step="verify",
+                next_jobs=[], trace_id=job["trace_id"],
+            )
+            remaining = await self.store.count_active_jobs(saga_id, outreach.OUTREACH_STAGES)
+            if remaining == 0:
+                await self.store.set_saga_status(saga_id, "done", current_step="verify")
+                log.info("outreach_saga_done", saga_id=saga_id)
+            return
+
+        # rejected — route feedback into a draft retry (R5), bounded by MAX_ATTEMPTS
+        draft_job = await self.store.get_job_row(saga_id, "draft", partner_id)
+        feedback = {"partner_id": partner_id, "issues": data.get("issues") or [],
+                    "checks": data.get("checks")}
+        if draft_job and (draft_job["attempts"] or 0) >= config.MAX_ATTEMPTS:
+            log.warning("draft_dead_letter", partner_id=partner_id,
+                        attempts=draft_job["attempts"])
+            await self.store.dead_letter(
+                job_ids=[job_id, draft_job["id"]], saga_id=saga_id,
+                event_payload=feedback, trace_id=job["trace_id"],
+            )
+        else:
+            log.info("verify_rejected_retry", partner_id=partner_id,
+                     issues=feedback["issues"])
+            await self.store.reject_and_rearm(
+                verify_job_id=job_id, draft_job_id=draft_job["id"], saga_id=saga_id,
+                feedback=feedback, trace_id=job["trace_id"],
+            )
 
     async def _drain_monitor(self) -> None:
         """--drain: stop once no onboarding job is ready/leased (queue emptied).
@@ -188,7 +328,7 @@ class Supervisor:
             n = await self.store.pool.fetchval(
                 "SELECT count(*) FROM jobs WHERE stage = ANY($1::text[]) "
                 "AND status IN ('ready', 'leased')",
-                sagas.ONBOARDING_STAGES,
+                self._all_stages,
             )
             if n == 0:
                 log.info("drain_complete")

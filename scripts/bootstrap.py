@@ -93,6 +93,8 @@ async def seed(store: Store, records: list[dict], trace_id: str) -> dict:
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--types", help="comma list e.g. startup,investor (default: all)")
+    ap.add_argument("--names", help="comma list of name substrings (case-insensitive) to "
+                                    "onboard a targeted subset, e.g. 'enfarm,Touchstone'")
     ap.add_argument("--limit", type=int, help="max entities to enqueue")
     ap.add_argument("--migrate-only", action="store_true")
     args = ap.parse_args()
@@ -108,6 +110,10 @@ async def main() -> None:
 
     types = set(args.types.split(",")) if args.types else None
     records = _seed_records(types)
+    if args.names:
+        wanted = [n.strip().lower() for n in args.names.split(",") if n.strip()]
+        records = [r for r in records
+                   if any(w in r["name"].lower() for w in wanted)]
     if args.limit:
         records = records[: args.limit]
 

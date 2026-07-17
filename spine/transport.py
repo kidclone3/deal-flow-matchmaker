@@ -38,6 +38,30 @@ _STREAM_LIMIT = 2 ** 23  # 8 MiB
 _IGNORED_EVENTS = {"extension_ui_request", "setWidget"}
 _JSON_FENCE = re.compile(r"```(?:json)?\s*(\{.*?\}|\[.*?\])\s*```", re.DOTALL)
 
+# pi resolves the deepseek provider key from $DEEPSEEK_API_KEY (models.json). R14 says the
+# spine uses host ~/.pi & ~/.feynman auth, so we lift the key out of host auth and inject it
+# into the child env when the operator has not already exported it. Cached after first read.
+_DEEPSEEK_KEY_CACHE: list = []
+
+
+def _host_deepseek_key() -> str | None:
+    if _DEEPSEEK_KEY_CACHE:
+        return _DEEPSEEK_KEY_CACHE[0]
+    key = None
+    for auth in (os.path.expanduser("~/.pi/agent/auth.json"),
+                 os.path.expanduser("~/.feynman/agent/auth.json")):
+        try:
+            with open(auth) as f:
+                data = json.load(f)
+            entry = data.get("deepseek")
+            if isinstance(entry, dict) and entry.get("key"):
+                key = entry["key"]
+                break
+        except (OSError, ValueError):
+            continue
+    _DEEPSEEK_KEY_CACHE.append(key)
+    return key
+
 
 @dataclass(slots=True)
 class AgentSpec:
@@ -143,6 +167,18 @@ class RpcChannel:
         async with self._lock:
             await self._write({"type": "new_session"})
 
+    async def _stderr_tail(self, limit: int = 1200) -> str:
+        """Best-effort stderr tail to explain a crash in the ProcessDied message."""
+        proc = self._proc
+        if proc is None or proc.stderr is None:
+            return ""
+        try:
+            data = await asyncio.wait_for(proc.stderr.read(limit), 2.0)
+        except (asyncio.TimeoutError, Exception):
+            return ""
+        text = data.decode(errors="replace").strip() if data else ""
+        return f" | stderr: {text}" if text else ""
+
     async def _collect(self, req_id: int, timeout: float) -> RpcResult:
         texts: list[str] = []
         usages: list[TurnUsage] = []
@@ -161,7 +197,9 @@ class RpcChannel:
             if not raw:
                 if soft_terminal:
                     break                            # process exited after finishing
-                raise ProcessDied("agent stdout closed before terminal event")
+                raise ProcessDied(
+                    "agent stdout closed before terminal event"
+                    + await self._stderr_tail())
             line = raw.decode().strip() if isinstance(raw, (bytes, bytearray)) else raw.strip()
             if not line:
                 continue
@@ -174,6 +212,12 @@ class RpcChannel:
             if etype in _IGNORED_EVENTS:            # ignore feynman UI events
                 continue
             if etype == "response":                 # {id, success} ACK — not completion
+                # A startup/auth error (e.g. missing API key) rides in on the ACK with
+                # success=false and no further events; surface it instead of hanging.
+                if evt.get("id") == req_id and evt.get("success") is False:
+                    stop_reason = "error"
+                    error_message = evt.get("error")
+                    break
                 continue
             if etype == "turn_end":
                 msg = evt.get("message") or {}
@@ -263,11 +307,15 @@ class LocalProcessLauncher:
                 "--model", spec.model,
                 "--cwd", self.cwd,
             ]
+        # pi validates --session-id: only [A-Za-z0-9._-], must start/end alphanumeric.
+        # worker_id carries ':' (name:epoch:job) which pi rejects, so sanitize it here
+        # (the DB registry still keys on the original worker_id).
+        session_id = re.sub(r"[^A-Za-z0-9._-]", "-", worker_id).strip("-_.") or "w"
         cmd = [
             spec.runtime,
             "--model", spec.model,
             "--mode", "rpc",
-            "--session-id", worker_id,
+            "--session-id", session_id,
         ]
         if spec.skill:
             cmd += ["--skill", spec.skill]
@@ -278,13 +326,18 @@ class LocalProcessLauncher:
     async def spawn(self, spec: AgentSpec, worker_id: str,
                     on_usage: Callable[[TurnUsage], None] | None = None) -> RpcChannel:
         cmd = self.build_command(spec, worker_id)
+        env = os.environ.copy()
+        if "DEEPSEEK_API_KEY" not in env:
+            key = _host_deepseek_key()
+            if key:
+                env["DEEPSEEK_API_KEY"] = key
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             cwd=self.cwd,
-            env=os.environ.copy(),
+            env=env,
             limit=_STREAM_LIMIT,        # allow >64KB JSON lines
             start_new_session=True,     # own process group → clean group kill on close
         )
