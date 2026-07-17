@@ -5,15 +5,19 @@
   - artifact idempotency UNIQUE(saga_id, step, target_id) latest-wins
   - edges upsert idempotency UNIQUE(src_id, dst_id, kind)
 """
+import uuid
+
 import asyncpg
 import pytest
 
 
 async def test_lease_acquire_skip_locked(store, saga_id):
-    jid = await store.enqueue_job(saga_id, "enrich", target_id="startup:acme")
+    # Unique stage isolates acquire_job (not saga-scoped) from leftover ready jobs.
+    stage = "enrich_" + uuid.uuid4().hex[:8]
+    jid = await store.enqueue_job(saga_id, stage, target_id="startup:acme")
     assert jid is not None
 
-    job = await store.acquire_job("w1", ["enrich"], lease_seconds=120)
+    job = await store.acquire_job("w1", [stage], lease_seconds=120)
     assert job is not None and job["id"] == jid
     assert job["status"] == "leased"
     assert job["leased_by"] == "w1"
@@ -21,14 +25,17 @@ async def test_lease_acquire_skip_locked(store, saga_id):
     assert job["lease_expires_at"] is not None
 
     # a second worker cannot re-lease the same (now leased) job
-    again = await store.acquire_job("w2", ["enrich"], lease_seconds=120)
-    assert again is None or again["saga_id"] != saga_id
+    again = await store.acquire_job("w2", [stage], lease_seconds=120)
+    assert again is None
 
 
 async def test_lease_expiry_and_reclaim(store, saga_id):
-    jid = await store.enqueue_job(saga_id, "extract", target_id="startup:acme")
+    # Unique stage so acquire_job (not saga-scoped) only ever finds this test's job
+    # on the shared DB — otherwise it grabs leftover ready jobs from prior runs.
+    stage = "extract_" + uuid.uuid4().hex[:8]
+    jid = await store.enqueue_job(saga_id, stage, target_id="startup:acme")
     # lease with an already-expired window
-    job = await store.acquire_job("w1", ["extract"], lease_seconds=-1)
+    job = await store.acquire_job("w1", [stage], lease_seconds=-1)
     assert job["id"] == jid and job["status"] == "leased"
 
     reclaimed = await store.reclaim_expired_leases()
@@ -39,7 +46,7 @@ async def test_lease_expiry_and_reclaim(store, saga_id):
     assert row["leased_by"] is None
 
     # reclaimed job is leasable again (recovery)
-    job2 = await store.acquire_job("w2", ["extract"], lease_seconds=120)
+    job2 = await store.acquire_job("w2", [stage], lease_seconds=120)
     assert job2["id"] == jid and job2["attempts"] == 2
 
 
