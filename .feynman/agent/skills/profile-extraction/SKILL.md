@@ -1,7 +1,7 @@
 ---
 name: profile-extraction
 description: Extract structured startup, VC, or angel investor profiles from unstructured documents (pitch decks, websites, PDFs, text). Use when the user has a pitch deck, a company website URL, or raw startup text and needs structured JSON fields for a matching database or deal-flow pipeline.
-allowed-tools: Bash, fetch_content, document_parse, write, read, edit, zai_vision_ui_to_artifact, zai_vision_extract_text
+allowed-tools: Bash, fetch_content, document_parse, write, read, edit
 ---
 
 # Profile Extraction
