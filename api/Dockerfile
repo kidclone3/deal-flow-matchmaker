@@ -8,6 +8,8 @@ COPY pyproject.toml ./
 COPY spine ./spine
 COPY api ./api
 COPY dashboard ./dashboard
+# schemas/ is read at import time by spine.outreach and spine.sagas (R2); the API crashes on startup without it
+COPY schemas ./schemas
 
 RUN uv pip install --system asyncpg structlog jsonschema pyyaml fastapi uvicorn
 

@@ -17,7 +17,9 @@ services:
       retries: 10
 
   api:
-    build: ./api
+    build:
+      context: .                 # repo root: Dockerfile COPYs spine/, api/, dashboard/, schemas/
+      dockerfile: api/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
