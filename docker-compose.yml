@@ -1,5 +1,5 @@
-# Compose: postgres + api (spec §8). Supervisor + agent pools run on the HOST via
-# LocalProcessLauncher, connecting to Postgres at localhost:5432.
+# Compose: Postgres + local web app. Snapshot matching requires no model key.
+# Supervisor + agent pools remain optional and run on the host.
 services:
   postgres:
     image: postgres:16      # swap to pgvector/pgvector:pg16 when EmbeddingMatcher lands
@@ -25,7 +25,10 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: "postgres://dealflow:dealflow@postgres:5432/dealflow"
-    ports: ["8443:8000"]   # host 8443 -> container's uvicorn on 8000
+      RESEARCH_MODE: "${RESEARCH_MODE:-snapshot}"
+      DEMO_OPERATOR_EMAIL: "${DEMO_OPERATOR_EMAIL:-operator@nic.local}"
+      DEMO_OPERATOR_PASSWORD: "${DEMO_OPERATOR_PASSWORD:-ChangeMe123!}"
+    ports: ["8000:8000"]
 
   # agent-runtime:   # profiles: [full] — WIP (§12): bakes pi+feynman, mounts ~/.pi & ~/.feynman
 

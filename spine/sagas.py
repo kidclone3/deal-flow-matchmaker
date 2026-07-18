@@ -65,6 +65,8 @@ async def build_prompt(stage: str, job, store: Store) -> str:
 async def _enrich_prompt(target_id: str, store: Store) -> str:
     ent = await store.get_entity(target_id)
     seed = ent["profile"] if ent else {}
+    if seed.get("seed"):
+        seed = seed["seed"]
     kinds = ", ".join(_ALLOWED_KINDS)
     return f"""You are enriching an entity for Vietnam's National Innovation Center (NIC) \
 deal-flow database.
@@ -153,9 +155,22 @@ async def link(store: Store, job) -> None:
     enrichment = await store.get_artifact(saga_id, "enrich", target_id) or {}
     extraction = await store.get_artifact(saga_id, "extract", target_id) or {}
 
+    existing = ent["profile"] if ent else {}
     profile = dict(enrichment)
-    profile["seed"] = ent["profile"] if ent else {}
+    # Preserve founder-owned fields and visibility when a live agent refresh replaces
+    # the research portion of a profile.
+    if existing.get("founder"):
+        profile["founder"] = existing["founder"]
+    if existing.get("research"):
+        profile["research"] = existing["research"]
+    profile["seed"] = existing.get("seed", existing)
     profile["normalized"] = extraction  # sectors/looking_for/stage/description_* (R2)
+    founder_fields = profile.get("founder", {}).get("fields", {})
+    if founder_fields:
+        for target, field in (("sectors", "sectors"), ("looking_for", "goals"), ("stage", "stage")):
+            item = founder_fields.get(field) or {}
+            if item.get("visibility") != "private" and item.get("value") not in (None, [], ""):
+                profile["normalized"][target] = item["value"]
 
     await store.upsert_entity(
         target_id, ent["type"], ent["name"], profile=profile, status="ready"

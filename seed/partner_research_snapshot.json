@@ -1,0 +1,1605 @@
+{
+  "version": 1,
+  "checked_at": "2026-07-18",
+  "partner_count": 32,
+  "partners": [
+    {
+      "id": "corporation:coc-coc",
+      "type": "corporation",
+      "name": "Cốc Cốc",
+      "country": "Vietnam",
+      "website": "coccoc.com",
+      "sectors": [
+        "web_browser",
+        "search_engine",
+        "digital_advertising",
+        "ai",
+        "maps_navigation"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "Cốc Cốc is a Vietnamese technology company that develops a Chromium-based browser and search engine purpose-built for Vietnamese-language users, serving 30+ million monthly active users with 600M+ queries/month.",
+      "description_vi": "Cốc Cốc là công ty công nghệ Việt Nam phát triển trình duyệt và công cụ tìm kiếm dành riêng cho người dùng tiếng Việt, phục vụ hơn 30 triệu người dùng hoạt động hàng tháng với hơn 600 triệu lượt truy vấn/tháng.",
+      "sources": [
+        {
+          "url": "https://coccoc.com",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://coccoc.com/en/about-us",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://leadiq.com/c/c%E1%BB%91c-c%E1%BB%91c/5a1d98872300005c0087375e",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vn.linkedin.com/company/coccoc",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vi.wikipedia.org/wiki/C%E1%BB%91c_C%E1%BB%91c_(b%E1%BB%99_m%C3%A1y_t%C3%ACm_ki%E1%BA%BFm)",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "corporation:evn-vietnam-electricity",
+      "type": "corporation",
+      "name": "EVN (Vietnam Electricity)",
+      "country": "Vietnam",
+      "website": "evn.com.vn",
+      "sectors": [
+        "energy",
+        "utilities"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "Vietnam Electricity (EVN) is the sole national power company of Vietnam, a state-owned one-member limited liability company responsible for electricity generation, transmission, distribution, and trading across the national grid, serving over 25 million customers.",
+      "description_vi": "Tập đoàn Điện lực Việt Nam (EVN) là công ty điện lực quốc gia duy nhất tại Việt Nam, hoạt động dưới hình thức công ty TNHH một thành viên do Nhà nước sở hữu, chịu trách nhiệm sản xuất, truyền tải, phân phối và kinh doanh điện năng trên toàn quốc, phục vụ hơn 25 triệu khách hàng.",
+      "sources": [
+        {
+          "url": "https://evn.com.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vnr500.com.vn/Thong-tin-doanh-nghiep/TAP-DOAN-DIEN-LUC-VIET-NAM-Chart--892-2022.html",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Vietnam_Electricity",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://evn.com.vn/userfile/User/tcdl/files/2019/8/EVNAnnualReport2018(1).pdf",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://tuoitre.vn/vi-sao-evn-lien-tuc-lo-lon-20240815083204729.htm",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "corporation:fpt-corporation",
+      "type": "corporation",
+      "name": "FPT Corporation",
+      "country": "Vietnam",
+      "website": "fpt.com",
+      "sectors": [
+        "ai",
+        "iot"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "FPT Corporation is the leading information technology and telecommunications corporation in Vietnam, operating across Technology (IT services, software export, digital transformation, AI, cloud, IoT), Telecommunications (ISP, IPTV, digital content), and Education (FPT University, K-12 through postgraduate). Listed on HOSE (FPT), it serves clients in 30 countries.",
+      "description_vi": "FPT Corporation là tập đoàn công nghệ thông tin và viễn thông hàng đầu Việt Nam, hoạt động trong ba lĩnh vực: Công nghệ (dịch vụ CNTT, xuất khẩu phần mềm, chuyển đổi số, AI, điện toán đám mây, IoT), Viễn thông (ISP, IPTV, nội dung số) và Giáo dục (Đại học FPT, giáo dục K-12 và sau đại học). Niêm yết trên HOSE (FPT), phục vụ khách hàng tại 30 quốc gia.",
+      "sources": [
+        {
+          "url": "https://fpt.com",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://stockanalysis.com/quote/hose/FPT/company/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://fpt.com/en/about-us",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/FPT_Corporation",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.itnews.asia/news/vietnams-fpt-to-set-up-u200-million-ai-factory-using-nvidia-chips-607367",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "corporation:hdbank",
+      "type": "corporation",
+      "name": "HDBank",
+      "country": "Vietnam",
+      "website": "hdbank.com.vn",
+      "sectors": [
+        "fintech"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "HDBank is one of the largest joint stock commercial banks in Vietnam, providing retail banking, corporate banking, trade finance, and digital financial services to over 14 million customers with 16,500 employees.",
+      "description_vi": "HDBank (Ngân hàng TMCP Phát triển TP.HCM) là một trong những ngân hàng thương mại cổ phần lớn nhất Việt Nam, cung cấp dịch vụ ngân hàng bán lẻ, ngân hàng doanh nghiệp, tài trợ thương mại và dịch vụ tài chính số cho hơn 14 triệu khách hàng với 16.500 nhân viên.",
+      "sources": [
+        {
+          "url": "https://hdbank.com.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vi.wikipedia.org/wiki/HDBank",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.hdbank.com.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://baodautu.vn/ong-kim-byoungho-vi-chu-tich-hoi-dong-quan-tri-dac-biet-cua-hdbank-d192690.html",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.hdbank.com.vn/en/investor",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "corporation:heineken-vietnam",
+      "type": "corporation",
+      "name": "Heineken Vietnam",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "food_and_beverage"
+      ],
+      "looking_for": [],
+      "stage": null,
+      "description_en": "Heineken Vietnam is the Vietnamese subsidiary of Dutch brewing giant Heineken N.V., operating primarily through Vietnam Brewery Limited (VBL) — a joint venture between Heineken Asia Pacific and Saigon Trading Group (Satra). It is the dominant brewer in Vietnam with approximately 43% market share (2023), producing Heineken, Tiger Beer, and Bière Larue brands.",
+      "description_vi": "Heineken Vietnam là công ty con tại Việt Nam của tập đoàn bia Hà Lan Heineken N.V., hoạt động chủ yếu thông qua Vietnam Brewery Limited (VBL) — một liên doanh giữa Heineken Asia Pacific và Saigon Trading Group (Satra). Đây là nhà sản xuất bia chiếm thị phần lớn nhất tại Việt Nam với khoảng 43% thị trường (2023), sản xuất các thương hiệu Heineken, Tiger Beer và Bière Larue.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Heineken_N.V.",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.heineken.com/vn/en/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Beer_in_Vietnam",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Habeco",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Heineken_Asia_Pacific",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "corporation:viettel-group",
+      "type": "corporation",
+      "name": "Viettel Group",
+      "country": "Vietnam",
+      "website": "viettel.com.vn",
+      "sectors": [
+        "telecommunications",
+        "defence",
+        "semiconductor",
+        "information_technology",
+        "digital_services",
+        "cybersecurity",
+        "postal_services",
+        "construction",
+        "manufacturing",
+        "aerospace"
+      ],
+      "looking_for": [
+        "strategic_partnership",
+        "rd_collaboration"
+      ],
+      "stage": null,
+      "description_en": "Viettel Group is a Vietnamese state-owned multinational telecommunications, technology, and manufacturing conglomerate headquartered in Hanoi. It is the largest telecom operator in Vietnam by market share (~40%), operates in 11 countries across Asia, Africa, and the Americas, and has expanded into defence manufacturing, semiconductor design, cybersecurity, digital finance, and AI.",
+      "description_vi": "Viettel Group là tập đoàn viễn thông, công nghệ và sản xuất đa quốc gia do Nhà nước Việt Nam sở hữu, trụ sở tại Hà Nội. Đây là nhà mạng lớn nhất Việt Nam với thị phần ~40%, hoạt động tại 11 quốc gia và đã mở rộng sang sản xuất quốc phòng, thiết kế bán dẫn, an ninh mạng, tài chính số và AI.",
+      "sources": [
+        {
+          "url": "https://viettel.com.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Viettel",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://viettel.com.vn/en",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.linkedin.com/company/viettel-group/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://viettel.com.vn/en/news-events/news",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "corporation:vingroup",
+      "type": "corporation",
+      "name": "VinGroup",
+      "country": "Vietnam",
+      "website": "vingroup.net",
+      "sectors": [
+        "ai",
+        "robotics",
+        "cleantech",
+        "healthtech"
+      ],
+      "looking_for": [
+        "strategic_partnership",
+        "talent",
+        "corporate_pilot"
+      ],
+      "stage": null,
+      "description_en": "Vietnam's largest private conglomerate, operating across six core pillars: Industrials & Technology, Real Estate & Services, Infrastructure, Green Energy, Culture, and Social Enterprises. Wholly-owned subsidiaries include VinFast (electric vehicles), Vinhomes (real estate), Vinpearl (hospitality), VinMec (healthcare), and multiple technology ventures spanning AI, robotics, cybersecurity, and green energy.",
+      "description_vi": "Tập đoàn tư nhân lớn nhất Việt Nam, hoạt động trên sáu trụ cột chính: Công nghiệp & Công nghệ, Bất động sản & Dịch vụ, Hạ tầng, Năng lượng xanh, Văn hóa, và Doanh nghiệp xã hội. Các công ty con bao gồm VinFast (xe điện), Vinhomes (bất động sản), Vinpearl (khách sạn nghỉ dưỡng), VinMec (y tế), và nhiều doanh nghiệp công nghệ trong lĩnh vực AI, robot, an ninh mạng và năng lượng xanh.",
+      "sources": [
+        {
+          "url": "https://vingroup.net",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.vingroup.net/en/contact",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.vingroup.net/en/investor-relations",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.vingroup.net/en/about",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.vingroup.net/en",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "investor:500-global-vietnam",
+      "type": "investor",
+      "name": "500 Global Vietnam",
+      "country": "Vietnam",
+      "website": "vietnam.500.co",
+      "sectors": [],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": null,
+      "description_en": "500 Global Vietnam is the Vietnam branch of 500 Global, a global venture capital firm and seed accelerator operating through 500 Southeast Asia (headquartered in Kuala Lumpur, est. 2014, $2.1B AUM).",
+      "description_vi": "500 Global Vietnam là chi nhánh tại Việt Nam của 500 Global, một quỹ đầu tư mạo hiểm và chương trình tăng tốc khởi nghiệp toàn cầu, hoạt động thông qua 500 Đông Nam Á (trụ sở tại Kuala Lumpur, thành lập năm 2014, $2,1 tỷ AUM).",
+      "sources": [
+        {
+          "url": "https://vietnam.500.co",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/500_Global",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://500.co/directory",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://500.co/media-kit",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.linkedin.com/company/500global",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:ansible-ventures",
+      "type": "investor",
+      "name": "Ansible Ventures",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "edtech",
+        "fintech"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": "pre_seed,seed",
+      "description_en": "Ansible Ventures is a Ho Chi Minh City-based venture capital firm founded in 2022 by Valerie Vu. It focuses on pre-seed and seed stage investments in Vietnamese founders, with an $8 million maiden fund raised in partnership with Alto Partners.",
+      "description_vi": "Ansible Ventures là công ty đầu tư mạo hiểm có trụ sở tại Thành phố Hồ Chí Minh, được thành lập năm 2022 bởi Valerie Vu. Công ty tập trung đầu tư giai đoạn pre-seed và seed vào các nhà sáng lập người Việt, với quỹ đầu tiên trị giá 8 triệu USD được huy động cùng với Alto Partners.",
+      "sources": [
+        {
+          "url": "https://www.forbes.com/profile/valerie-vu/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.ansibleventures.com",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.linkedin.com/company/ansibleventures",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.crunchbase.com/organization/ansible-ventures",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://technode.global/2024/02/26/vietnamese-edtech-startup-nativex-raises-4m-in-seed-round-co-led-by-ansible-ventures-and-blueprint-ventures/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:antler-vietnam",
+      "type": "investor",
+      "name": "Antler Vietnam",
+      "country": "Vietnam",
+      "website": "antler.co",
+      "sectors": [
+        "fintech",
+        "healthtech",
+        "saas",
+        "e_commerce",
+        "ai",
+        "cleantech",
+        "b2b_software",
+        "consumer_tech",
+        "supply_chain",
+        "proptech",
+        "deep_tech"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": "pre_seed",
+      "description_en": "Antler Vietnam is the Vietnam office of Antler, a global early-stage venture capital firm and startup generator. Based in Ho Chi Minh City, it operates a 4-to-8-week residency program providing pre-seed investment, hands-on mentorship, and follow-on funding up to Series C.",
+      "description_vi": "Antler Vietnam là văn phòng tại Việt Nam của Antler, một quỹ đầu tư mạo hiểm và vườn ươm khởi nghiệp toàn cầu thành lập năm 2017 tại Singapore. Có trụ sở tại Thành phố Hồ Chí Minh, Antler Vietnam vận hành chương trình cư trú kéo dài 4-8 tuần, cung cấp vốn đầu tư giai đoạn pre-seed, cố vấn thực hành và tài trợ vòng tiếp theo lên đến Series C.",
+      "sources": [
+        {
+          "url": "https://antler.co",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.antler.co/locations",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.antler.co/location/vietnam",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Antler_(venture_capital_firm)",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.antler.co/portfolio",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "investor:ascend-vietnam-ventures",
+      "type": "investor",
+      "name": "Ascend Vietnam Ventures",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "ai",
+        "fintech",
+        "edtech",
+        "saas",
+        "enterprise_software",
+        "ecommerce",
+        "healthtech",
+        "agritech",
+        "gaming",
+        "web3"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": "seed",
+      "description_en": "Ascend Vietnam Ventures (AVV) is a Vietnam-based early-stage venture capital firm founded in 2020, investing US$250K–US$2M in seed rounds across Southeast Asia with a portfolio of 100+ startups and three unicorns from seed (ApplyBoard, Sky Mavis, Turing).",
+      "description_vi": "Ascend Vietnam Ventures (AVV) là quỹ đầu tư mạo hiểm giai đoạn sớm có trụ sở tại Việt Nam, thành lập năm 2020, đầu tư từ 250.000 đến 2 triệu USD vào vòng seed tại Đông Nam Á với danh mục hơn 100 công ty khởi nghiệp và ba kỳ lân từ vòng seed (ApplyBoard, Sky Mavis, Turing).",
+      "sources": [
+        {
+          "url": "https://ascendvietnam.com",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://ascendvietnam.com/faq",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://ascendvietnam.com/team",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://ascendvietnam.com/insights",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://ascendvietnam.com/about",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:do-ventures",
+      "type": "investor",
+      "name": "Do Ventures",
+      "country": "Vietnam",
+      "website": "do.ventures",
+      "sectors": [
+        "consumer",
+        "enterprise_software",
+        "ai",
+        "cleantech"
+      ],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": null,
+      "description_en": "Do Ventures is a venture capital firm focused on investing in high-impact companies in Vietnam and Southeast Asia.",
+      "description_vi": "Do Ventures là quỹ đầu tư mạo hiểm tập trung đầu tư vào các công ty có tác động cao tại Việt Nam và Đông Nam Á.",
+      "sources": [
+        {
+          "url": "https://do.ventures",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://doventures.vc/en",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://doventures.vc/en/team",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://doventures.vc/en/team/investment-manager/truc-tran",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://doventures.vc/en/team/investment-manager/hieu-tran",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:esp-capital",
+      "type": "investor",
+      "name": "ESP Capital",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "education",
+        "real_estate",
+        "healthtech",
+        "entertainment"
+      ],
+      "looking_for": [
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "ESP Capital is a tech consulting firm headquartered in Singapore that provides advisory services to startups and corporates in Vietnam and Southeast Asia, helping them develop ecosystems around millennial lives including education, career development, real-estate, healthcare, and entertainment.",
+      "description_vi": "ESP Capital là công ty tư vấn công nghệ có trụ sở tại Singapore, cung cấp dịch vụ tư vấn cho các startup và doanh nghiệp tại Việt Nam và Đông Nam Á, giúp phát triển hệ sinh thái xoay quanh cuộc sống của thế hệ millennial bao gồm giáo dục, phát triển sự nghiệp, bất động sản, chăm sóc sức khỏe và giải trí.",
+      "sources": [
+        {
+          "url": "https://www.linkedin.com/company/esp-capital",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:east-ventures",
+      "type": "investor",
+      "name": "East Ventures",
+      "country": "Singapore",
+      "website": "east.vc",
+      "sectors": [
+        "ai",
+        "consumer",
+        "fintech",
+        "edtech",
+        "healthtech",
+        "supply_chain",
+        "cleantech",
+        "ecommerce",
+        "saas",
+        "robotics"
+      ],
+      "looking_for": [
+        "funding",
+        "strategic_partnership"
+      ],
+      "stage": "seed",
+      "description_en": "East Ventures is a pioneering sector-agnostic venture capital firm in Southeast Asia, founded in 2009, providing multi-stage investments from Seed to Growth for tech companies.",
+      "description_vi": "East Ventures là quỹ đầu tư mạo hiểm tiên phong tại Đông Nam Á, thành lập năm 2009, đầu tư đa giai đoạn từ Seed đến Growth cho các công ty công nghệ.",
+      "sources": [
+        {
+          "url": "https://east.vc",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://east.vc/news/press-release/east-ventures-raised-us-550-million-multi-stage-fund-to-focus-on-the-indonesia-and-southeast-asia-startups/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://east.vc/contact-us",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://east.vc/team",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://east.vc/about-us",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "investor:fpt-ventures",
+      "type": "investor",
+      "name": "FPT Ventures",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "healthtech"
+      ],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": "seed",
+      "description_en": "FPT Ventures is the corporate venture capital arm of FPT Corporation, Vietnam's largest IT and technology conglomerate, established around mid-2014. The fund focused on seed-stage and Series A investments in internet, mobile, enterprise solutions, healthcare, education, and transportation startups, with individual tickets ranging from $50,000 to $200,000 USD and a $3 million annual commitment.",
+      "description_vi": "FPT Ventures là quỹ đầu tư mạo hiểm của Tập đoàn FPT, thành lập khoảng giữa năm 2014. Quỹ tập trung đầu tư giai đoạn hạt giống và Series A vào các startup trong lĩnh vực internet, di động, giải pháp doanh nghiệp, y tế, giáo dục và vận tải, với mức đầu tư từ 50.000 đến 200.000 USD mỗi thương vụ và cam kết 3 triệu USD hàng năm.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/FPT_Corporation",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://cafebiz.vn/thi-truong/dau-tu-mao-hiem-quy-noi-troi-day-20150927160334642.chn",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://x.com/fptventures",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.linkedin.com/company/fptventures/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:genesia-ventures",
+      "type": "investor",
+      "name": "Genesia Ventures",
+      "country": "Japan",
+      "website": "genesiaventures.com",
+      "sectors": [
+        "ai",
+        "cleantech",
+        "healthtech",
+        "fintech",
+        "supply_chain",
+        "deep_tech"
+      ],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": "seed",
+      "description_en": "Genesia Ventures is an independent venture capital firm founded in 2016, focused on seed and early-stage investments in digital startups across Japan, Southeast Asia, and India, with a $113M Fund IV (final close May 2026).",
+      "description_vi": "Genesia Ventures là quỹ đầu tư mạo hiểm độc lập thành lập năm 2016, tập trung đầu tư giai đoạn hạt giống và giai đoạn đầu vào các startup kỹ thuật số tại Nhật Bản, Đông Nam Á và Ấn Độ, với Quỹ IV trị giá 113 triệu USD (đóng cuối tháng 5/2026).",
+      "sources": [
+        {
+          "url": "https://genesiaventures.com",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://genesiaventures.com/en/about-en/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://genesiaventures.com/en/top-en/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://genesiaventures.com/en/team/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://genesiaventures.com/en/4thfund-finalclose-eng/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "investor:jungle-ventures",
+      "type": "investor",
+      "name": "Jungle Ventures",
+      "country": "Singapore",
+      "website": null,
+      "sectors": [
+        "fintech",
+        "healthtech",
+        "supply_chain",
+        "edtech",
+        "consumer",
+        "saas"
+      ],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": null,
+      "description_en": "Singapore-based venture capital firm investing across seed to growth stages in Southeast Asia and India, with $1B+ AUM and a multi-stage generalist focus on consumer digital brands, B2B SME platforms, and disruptive technology.",
+      "description_vi": "Quỹ đầu tư mạo hiểm có trụ sở tại Singapore, đầu tư từ vòng hạt giống đến tăng trưởng tại Đông Nam Á và Ấn Độ, với hơn $1B tài sản quản lý. Tập trung đa ngành vào thương hiệu số tiêu dùng, nền tảng SME B2B và công nghệ đột phá.",
+      "sources": [
+        {
+          "url": "https://www.jungle.vc/contact",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.linkedin.com/company/jungle-ventures",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.jungle.vc",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://techcrunch.com/2022/05/17/jungle-ventures-closes-a-600m-fund-bringing-its-total-assets-under-management-to-over-1b/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.jungle.vc/team",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:mekong-capital",
+      "type": "investor",
+      "name": "Mekong Capital",
+      "country": "Vietnam",
+      "website": "mekongcapital.com",
+      "sectors": [
+        "consumer",
+        "healthtech",
+        "education",
+        "fintech",
+        "supply_chain",
+        "agritech"
+      ],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": "series_b",
+      "description_en": "Mekong Capital is a Vietnam-focused private equity firm founded in 2001 that provides growth capital (US$10-35M tickets) for minority stakes (30-49%) in companies with proven unit economics. They have deployed ~US$427M+ across 5 disclosed funds, with 46 PE investments and 35 full exits, using a proprietary Vision Driven Investing framework for post-investment value creation.",
+      "description_vi": null,
+      "sources": [
+        {
+          "url": "https://mekongcapital.com",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.mekongcapital.com",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.mekongcapital.com/contact-us/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.mekongcapital.com/our-team/chris-freund-2/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.mekongcapital.com/our-team/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "investor:nextrans",
+      "type": "investor",
+      "name": "Nextrans",
+      "country": "South Korea",
+      "website": null,
+      "sectors": [
+        "ai",
+        "semiconductor",
+        "healthtech"
+      ],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": null,
+      "description_en": "Nextrans is a South Korean venture capital firm investing across AI semiconductors, enterprise AI, biotechnology, and drug discovery. Notable portfolio includes Furiosa AI, Upstage, Novorex, and Kaimune.",
+      "description_vi": "Nextrans là quỹ đầu tư mạo hiểm Hàn Quốc, đầu tư vào lĩnh vực bán dẫn AI, AI doanh nghiệp, công nghệ sinh học và khám phá thuốc. Danh mục đầu tư nổi bật gồm Furiosa AI, Upstage, Novorex và Kaimune.",
+      "sources": [
+        {
+          "url": "https://thevc.kr/nextrans",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.newsis.com/view/?id=NISI20260202_0002054092",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.thebell.co.kr/front/newsview.asp?code=00&key=202607160100102740008808",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.edaily.co.kr/news/read?newsId=PS26041800217&mediaCodeNo=257",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://digitalchosun.dizzo.com/site/data/img_dir/2026/04/13/2026041380023_0.jpg",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:openspace-ventures",
+      "type": "investor",
+      "name": "Openspace Ventures",
+      "country": "Singapore",
+      "website": "openspace.vc",
+      "sectors": [
+        "fintech",
+        "healthtech",
+        "cleantech",
+        "ai",
+        "supply_chain"
+      ],
+      "looking_for": [
+        "strategic_partnership",
+        "market_access"
+      ],
+      "stage": null,
+      "description_en": "Openspace is a Southeast Asian venture capital and growth equity firm with US$800 million in committed capital across 6 funds, also operating private credit, Web3, and listed equities strategies. Invests primarily in fintech, healthtech, cleantech, AI, and supply chain companies across Indonesia, Vietnam, Singapore, the Philippines, Thailand, and Bangladesh.",
+      "description_vi": "Openspace là quỹ đầu tư mạo hiểm và cổ phần tăng trưởng tại Đông Nam Á với 800 triệu USD vốn cam kết trên 6 quỹ, đồng thời vận hành các chiến lược tín dụng tư nhân, Web3 và chứng khoán niêm yết. Đầu tư chủ yếu vào các công ty fintech, healthtech, cleantech, AI và chuỗi cung ứng tại Indonesia, Việt Nam, Singapore, Philippines, Thái Lan và Bangladesh.",
+      "sources": [
+        {
+          "url": "https://openspace.vc",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.openspacecapital.com/portfolio/goto",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.openspacecapital.com/portfolio/finaccel",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.openspacecapital.com/portfolio/copilotiq",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.openspacecapital.com/portfolio/love-bonito",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:pegasus-tech-ventures",
+      "type": "investor",
+      "name": "Pegasus Tech Ventures",
+      "country": "United States",
+      "website": "pegasustechventures.com",
+      "sectors": [
+        "ai",
+        "fintech",
+        "deep_tech"
+      ],
+      "looking_for": [
+        "funding",
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "Pegasus Tech Ventures is a Silicon Valley-based global venture capital firm operating a Venture Capital-as-a-Service (VCaaS) model. The firm manages over 40 funds and $2B+ in assets, investing in 300+ startups across AI, fintech, deep tech, and other emerging technology sectors, with notable investments including OpenAI, Anthropic, Coinbase, SpaceX, and Rigetti Computing.",
+      "description_vi": "Pegasus Tech Ventures là quỹ đầu tư mạo hiểm toàn cầu có trụ sở tại Thung lũng Silicon, vận hành theo mô hình VCaaS (Venture Capital as a Service). Quỹ quản lý hơn 40 quỹ và hơn 2 tỷ USD tài sản, đầu tư vào hơn 300 startup trong các lĩnh vực AI, fintech, deep tech và công nghệ mới nổi, với các khoản đầu tư nổi bật bao gồm OpenAI, Anthropic, Coinbase, SpaceX và Rigetti Computing.",
+      "sources": [
+        {
+          "url": "https://pegasustechventures.com",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.pegasustechventures.com/portfolio",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.pegasustechventures.com/careers",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.pegasustechventures.com/vcaas",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.linkedin.com/company/pegasus-tech-ventures",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:thinkzone-ventures",
+      "type": "investor",
+      "name": "ThinkZone Ventures",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "fintech",
+        "edtech",
+        "transportation",
+        "ecommerce",
+        "ai",
+        "saas",
+        "healthtech",
+        "cybersecurity",
+        "biotech",
+        "nanotech",
+        "hr_tech",
+        "social_commerce"
+      ],
+      "looking_for": [
+        "funding",
+        "strategic_partnership"
+      ],
+      "stage": "seed",
+      "description_en": "ThinkZone Ventures is the largest local-resourced venture capital firm in Vietnam, managing ThinkZone Fund II ($60M), Global Minds Fund I, and BK Fund. Invests Seed to Series A across fintech, edtech, AI, and other tech verticals, and runs the ThinkZone Accelerator program.",
+      "description_vi": "ThinkZone Ventures là quỹ đầu tư mạo hiểm nội địa lớn nhất tại Việt Nam, quản lý các quỹ ThinkZone Fund II (60 triệu USD), Global Minds Fund I và BK Fund. Đầu tư từ giai đoạn Seed đến Series A vào các lĩnh vực fintech, edtech, AI và công nghệ khác, đồng thời vận hành chương trình ThinkZone Accelerator.",
+      "sources": [
+        {
+          "url": "https://www.linkedin.com/company/thinkzoneventures",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://thinkzone.vn",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://thinkzone.vn/about",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://thinkzone.vn/team/index",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://thinkzone.vn/venture/profile/1",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:touchstone-partners",
+      "type": "investor",
+      "name": "Touchstone Partners",
+      "country": "Vietnam",
+      "website": "touchstone.vn",
+      "sectors": [],
+      "looking_for": [],
+      "stage": null,
+      "description_en": null,
+      "description_vi": null,
+      "sources": [
+        {
+          "url": "https://touchstone.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "investor:viisa",
+      "type": "investor",
+      "name": "VIISA",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "deep_tech",
+        "fintech"
+      ],
+      "looking_for": [
+        "funding",
+        "strategic_partnership"
+      ],
+      "stage": "seed",
+      "description_en": "VIISA is an accelerator and seed-stage fund based in Vietnam, co-founded by FPT Ventures and Dragon Capital. It invests $6M into 100 global startups through a 3-month acceleration program with up to $15K initial investment and $200K follow-on funding.",
+      "description_vi": "VIISA là quỹ tăng tốc khởi nghiệp và đầu tư giai đoạn hạt giống tại Việt Nam, đồng sáng lập bởi FPT Ventures và Dragon Capital. Quỹ đầu tư $6M vào 100 startup toàn cầu thông qua chương trình tăng tốc 3 tháng với khoản đầu tư ban đầu lên đến $15K và vốn đầu tư tiếp theo lên đến $200K.",
+      "sources": [
+        {
+          "url": "https://www.viisa.vn/our-program",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.viisa.vn",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.viisa.vn/team",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.viisa.vn/portfolio",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://sihub.gov.vn/news/viisa-mo-rong-co-hoi-dau-tu-cho-startup-tiem-nang",
+          "tier": "ecosystem",
+          "observed_at": "2026-07-18",
+          "confidence": 0.85
+        }
+      ]
+    },
+    {
+      "id": "investor:vsv-capital",
+      "type": "investor",
+      "name": "VSV Capital",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [],
+      "looking_for": [
+        "funding"
+      ],
+      "stage": "pre_seed",
+      "description_en": "First original Vietnam venture capital firm active since 2014, with $7M in AUM. Operates early-stage capital investment and a pre-seed accelerator that has made more than 70 investments with exits at more than 20X return.",
+      "description_vi": "Công ty đầu tư mạo hiểm Việt Nam đầu tiên hoạt động từ năm 2014, với 7 triệu USD vốn quản lý. Vận hành hai mảng chính: đầu tư vốn giai đoạn đầu và chương trình tăng tốc cho startup ở giai đoạn tiền hạt giống, đã thực hiện hơn 70 khoản đầu tư với các khoản thoái vốn đạt hơn 20 lần lợi nhuận.",
+      "sources": [
+        {
+          "url": "https://vsvcapital.com.vn/",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vsvcapital.com.vn/linh-han",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vsvcapital.com.vn/team",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vsvcapital.com.vn/gibs-song",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vsvcapital.com.vn/han-ngoc-vu",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:vinventures",
+      "type": "investor",
+      "name": "VinVentures",
+      "country": "Vietnam",
+      "website": null,
+      "sectors": [
+        "ai",
+        "cleantech",
+        "semiconductor",
+        "cloud_computing",
+        "robotics"
+      ],
+      "looking_for": [
+        "funding",
+        "corporate_pilot",
+        "rd_collaboration",
+        "strategic_partnership"
+      ],
+      "stage": "early_stage",
+      "description_en": "VinVentures is the corporate venture capital arm of Vingroup with $150M AUM, investing in early-stage startups across Vietnam and Southeast Asia in AI & Data, Semiconductors, Cloud Computing, Robotics, and Battery sectors.",
+      "description_vi": "VinVentures là quỹ đầu tư mạo hiểm thuộc Tập đoàn Vingroup với 150 triệu USD vốn quản lý, đầu tư vào các startup giai đoạn đầu tại Việt Nam và Đông Nam Á trong các lĩnh vực AI & Dữ liệu, Bán dẫn, Điện toán đám mây, Robotics và Pin.",
+      "sources": [
+        {
+          "url": "https://www.linkedin.com/company/vinventures",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.vinventures.net/about-us",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.vinventures.net",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.vinventures.net/application",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.vinventures.net/activities",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "investor:vinacapital-ventures",
+      "type": "investor",
+      "name": "VinaCapital Ventures",
+      "country": "Vietnam",
+      "website": "vinacapital.com",
+      "sectors": [
+        "deep_tech",
+        "fintech",
+        "blockchain"
+      ],
+      "looking_for": [
+        "funding",
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "VinaCapital Ventures is the venture capital and technology investment platform of VinaCapital Group, one of Vietnam's largest investment management firms. Launched in August 2018 with a $100 million fund, it focuses on early to growth-stage tech companies in Vietnam and Southeast Asia.",
+      "description_vi": "VinaCapital Ventures là nền tảng đầu tư công nghệ và quỹ đầu tư mạo hiểm trực thuộc VinaCapital Group, một trong những công ty quản lý đầu tư lớn nhất Việt Nam. Ra mắt tháng 8/2018 với quỹ 100 triệu USD, tập trung vào các công ty công nghệ giai đoạn đầu và tăng trưởng tại Việt Nam và Đông Nam Á.",
+      "sources": [
+        {
+          "url": "https://vinacapital.com",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vinacapital.com/contact/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/VinaCapital",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vinacapital.com/about-us/",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "research_institution:vietnam-academy-of-science-and-technology-vast",
+      "type": "research_institution",
+      "name": "Vietnam Academy of Science and Technology (VAST)",
+      "country": "Vietnam",
+      "website": "vast.gov.vn",
+      "sectors": [
+        "ai",
+        "healthtech",
+        "cleantech",
+        "robotics",
+        "deep_tech",
+        "semiconductor"
+      ],
+      "looking_for": [
+        "rd_collaboration",
+        "strategic_partnership",
+        "funding"
+      ],
+      "stage": null,
+      "description_en": "VAST is Vietnam's largest and most prominent research institution, conducting basic and applied research across natural sciences, space technology, AI, biotechnology, materials science, and environmental sustainability. It operates 38 affiliated units including 13 research institutes, the Vietnam National Space Center, and the national earthquake/tsunami warning system.",
+      "description_vi": "VAST là viện nghiên cứu lớn nhất và uy tín nhất Việt Nam, hoạt động trong các lĩnh vực khoa học tự nhiên, công nghệ vũ trụ, AI, công nghệ sinh học, khoa học vật liệu và môi trường. Viện quản lý 38 đơn vị trực thuộc gồm 13 viện nghiên cứu, Trung tâm Vũ trụ Quốc gia và hệ thống cảnh báo động đất/sóng thần quốc gia.",
+      "sources": [
+        {
+          "url": "https://vast.gov.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vast.gov.vn/web/vietnam-academy-of-science-and-technology/about-vast",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vast.gov.vn/web/guest/gioi-thieu1",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vast.gov.vn/web/guest/home",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Vietnam_Academy_of_Science_and_Technology",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "university:hanoi-university-of-science-and-technology-hust",
+      "type": "university",
+      "name": "Hanoi University of Science and Technology (HUST)",
+      "country": "Vietnam",
+      "website": "hust.edu.vn",
+      "sectors": [
+        "ai",
+        "deep_tech",
+        "semiconductor",
+        "robotics",
+        "iot"
+      ],
+      "looking_for": [
+        "rd_collaboration",
+        "strategic_partnership",
+        "funding",
+        "talent"
+      ],
+      "stage": null,
+      "description_en": "First and largest technical university in Vietnam. A multidisciplinary research university committed to high-quality workforce training, scientific research, technological innovation, and knowledge transfer.",
+      "description_vi": "Trường đại học kỹ thuật đầu tiên và lớn nhất tại Việt Nam. Một đại học nghiên cứu đa ngành cam kết đào tạo nguồn nhân lực chất lượng cao, nghiên cứu khoa học, đổi mới công nghệ và chuyển giao tri thức.",
+      "sources": [
+        {
+          "url": "https://hust.edu.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Hanoi_University_of_Science_and_Technology",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://hust.edu.vn/en/about/welcome-to-hust-550560.html",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.topuniversities.com/universities/hanoi-university-science-and-technology-hust",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.timeshighereducation.com/world-university-rankings/hanoi-university-science-and-technology",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "university:phenikaa-university",
+      "type": "university",
+      "name": "Phenikaa University",
+      "country": "Vietnam",
+      "website": "phenikaa-uni.edu.vn",
+      "sectors": [
+        "deep_tech",
+        "healthtech"
+      ],
+      "looking_for": [
+        "rd_collaboration",
+        "strategic_partnership",
+        "corporate_pilot"
+      ],
+      "stage": null,
+      "description_en": "Phenikaa University is a private multidisciplinary university in Hanoi, Vietnam, restructured into a university system in April 2025. It ranks Top 1 in Vietnam by Nature Index (2020-2024) with 150 patents, 9 spin-off startups, and 218 student innovation projects across engineering, IT, medicine, and digital technology.",
+      "description_vi": "Đại học Phenikaa là đại học đa ngành tư thục tại Hà Nội, Việt Nam, được tái cấu trúc thành hệ thống đại học từ tháng 4/2025. Trường đứng Top 1 Việt Nam về Nature Index (2020-2024) với 150 bằng sáng chế, 9 doanh nghiệp spin-off và 218 dự án đổi mới sáng tạo của sinh viên trong các lĩnh vực kỹ thuật, công nghệ thông tin, y dược và công nghệ số.",
+      "sources": [
+        {
+          "url": "https://phenikaa-uni.edu.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vi.wikipedia.org/wiki/%C4%90%E1%BA%A1i_h%E1%BB%8Dc_Phenikaa",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://dantri.com.vn/giao-duc/phenikaa-university-6-nam-tai-cau-truc-toan-dien-chuyen-minh-thanh-dai-hoc-20250716225312443.htm",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://linkedin.com/school/phenikaa-university",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/List_of_universities_in_Vietnam",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    },
+    {
+      "id": "university:vnu-hcm-university-of-information-technology-uit",
+      "type": "university",
+      "name": "VNU-HCM University of Information Technology (UIT)",
+      "country": "Vietnam",
+      "website": "uit.edu.vn",
+      "sectors": [
+        "ai",
+        "iot",
+        "semiconductor",
+        "deep_tech"
+      ],
+      "looking_for": [
+        "rd_collaboration",
+        "strategic_partnership"
+      ],
+      "stage": null,
+      "description_en": "VNU-HCM University of Information Technology (UIT) is a public university specializing in information technology and communications, established in 2006 as a member of Vietnam National University Ho Chi Minh City. It is the leading IT university in Vietnam, emphasizing research in AI, cybersecurity, IoT, data science, and VLSI design with active international partnerships and corporate collaborations.",
+      "description_vi": "Trường Đại học Công nghệ Thông tin (UIT), Đại học Quốc gia Thành phố Hồ Chí Minh, là trường đại học công lập chuyên ngành công nghệ thông tin và truyền thông, thành lập năm 2006. UIT là trường đại học CNTT hàng đầu Việt Nam với thế mạnh nghiên cứu về AI, an toàn thông tin, IoT, khoa học dữ liệu và thiết kế vi mạch, cùng nhiều quan hệ đối tác quốc tế và hợp tác doanh nghiệp.",
+      "sources": [
+        {
+          "url": "https://uit.edu.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.uit.edu.vn/bai-viet/lien-he",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Ho_Chi_Minh_City_University_of_Information_Technology",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://www.uit.edu.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.uit.edu.vn/bai-viet/ban-giam-hieu",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "university:vietnam-national-university-hanoi-vnu",
+      "type": "university",
+      "name": "Vietnam National University, Hanoi (VNU)",
+      "country": "Vietnam",
+      "website": "vnu.edu.vn",
+      "sectors": [
+        "education",
+        "research",
+        "healthtech",
+        "deep_tech"
+      ],
+      "looking_for": [
+        "rd_collaboration",
+        "strategic_partnership",
+        "talent"
+      ],
+      "stage": null,
+      "description_en": "Vietnam National University, Hanoi (VNU) is a public research university system and the premier higher education institution in Vietnam, reporting directly to the Prime Minister. It comprises 12 member universities and 7 research institutes spanning sciences, engineering, social sciences, medicine, and technology.",
+      "description_vi": "Đại học Quốc gia Hà Nội (VNU) là hệ thống đại học nghiên cứu công lập hàng đầu tại Việt Nam, trực thuộc Thủ tướng Chính phủ. VNU bao gồm 12 trường đại học thành viên và 7 viện nghiên cứu trong các lĩnh vực khoa học, kỹ thuật, khoa học xã hội, y học và công nghệ.",
+      "sources": [
+        {
+          "url": "https://vnu.edu.vn",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Vietnam_National_University,_Hanoi",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        },
+        {
+          "url": "https://vnu.edu.vn/gioi-thieu/co-cau-to-chuc/ban-giam-doc",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://vnu.edu.vn/gioi-thieu/tong-quan/so-lieu-thong-ke",
+          "tier": "official",
+          "observed_at": "2026-07-18",
+          "confidence": 0.9
+        },
+        {
+          "url": "https://www.topuniversities.com/universities/vietnam-national-university-hanoi",
+          "tier": "secondary",
+          "observed_at": "2026-07-18",
+          "confidence": 0.65
+        }
+      ]
+    }
+  ]
+}

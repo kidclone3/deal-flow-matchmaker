@@ -9,6 +9,9 @@ __pycache__/
 *.pyc
 .venv/
 .env
+node_modules/
+frontend/dist/
+*.tsbuildinfo
 
 # agent runtime scratch (write-tool output; contained here, never committed)
 .agent-scratch/
@@ -17,3 +20,4 @@ outputs/
 
 # database dumps (data artifacts, not source)
 dump_*.sql
+.vercel
