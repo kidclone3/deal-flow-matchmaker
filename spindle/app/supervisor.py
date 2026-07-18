@@ -345,8 +345,8 @@ class Supervisor:
         """Route a rejected agent result through the stage's declarative
         ``on_reject`` edge: rearm the retry stage's sub-job with feedback while
         under budget, else dead-letter both (Seam 2). Generic — the old hand-rolled
-        reject loop is gone. (The store's ``reject_and_rearm`` keyword names are
-        Phase-3 API and get generalized when the store shim is retired in Phase 5.)"""
+        reject loop is gone; the store's ``reject_and_rearm`` primitive is fully
+        stage-name-agnostic (``reject_job_id``/``retry_job_id``/``retry_stage``)."""
         app_id, saga_id = job["app_id"], job["saga_id"]
         target, trace = job["target_id"], job["trace_id"]
         edge = stage_obj.on_reject
@@ -358,8 +358,9 @@ class Supervisor:
         if action == "retry" and retry_job is not None:
             log.info("stage_rejected_retry", stage=stage_obj.stage, target_id=target)
             await self._plat.reject_and_rearm(
-                app_id, verify_job_id=job["id"], draft_job_id=retry_job["id"],
-                saga_id=saga_id, feedback=rej.feedback, trace_id=trace,
+                app_id, reject_job_id=job["id"], retry_job_id=retry_job["id"],
+                retry_stage=edge.retry, saga_id=saga_id, feedback=rej.feedback,
+                trace_id=trace,
             )
         else:
             ids = [job["id"]] + ([retry_job["id"]] if retry_job else [])

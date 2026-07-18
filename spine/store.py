@@ -152,15 +152,16 @@ class Store:
     async def reject_and_rearm(self, *, verify_job_id: int, draft_job_id: int, saga_id: str,
                                feedback: dict, trace_id: str | None = None) -> None:
         await self._platform.reject_and_rearm(
-            APP_ID, verify_job_id=verify_job_id, draft_job_id=draft_job_id,
-            saga_id=saga_id, feedback=feedback, trace_id=trace_id,
+            APP_ID, reject_job_id=verify_job_id, retry_job_id=draft_job_id,
+            retry_stage="draft", saga_id=saga_id, feedback=feedback,
+            event_kind="VerifyRejected", trace_id=trace_id,
         )
 
     async def dead_letter(self, *, job_ids: list[int], saga_id: str,
                           event_payload: dict | None, trace_id: str | None = None) -> None:
         await self._platform.dead_letter(
             APP_ID, job_ids=job_ids, saga_id=saga_id, event_payload=event_payload,
-            trace_id=trace_id,
+            event_kind="DraftDeadLettered", trace_id=trace_id,
         )
 
     # ---------- matches (app) ----------

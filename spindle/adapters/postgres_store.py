@@ -177,7 +177,7 @@ class PostgresStore:
         return row["status"] if row else "unknown"
 
     async def rearm_job(self, job_id: int, verify_feedback: dict) -> None:
-        """R5: verify->draft retry — store feedback and re-arm the sub-job."""
+        """R5 retry: store retry feedback and re-arm the sub-job back to 'ready'."""
         await self._pool.execute(
             """
             UPDATE jobs
@@ -294,7 +294,7 @@ class PostgresStore:
                                   trace_id: str | None = None) -> None:
         """One transaction (spec §5.4): complete the job, append the milestone event,
         fold the saga projection, and arm 0..N next jobs. Arming uses upsert-to-ready so
-        a verify->draft retry (R5) can re-arm an already-completed verify job. A leased
+        a reject->retry (R5) can re-arm an already-completed upstream job. A leased
         job is never disturbed. Writes ONLY platform rows. Wake-ups fire after commit."""
         async with self._pool.acquire() as conn:
             async with conn.transaction():
@@ -330,36 +330,39 @@ class PostgresStore:
         for st in {nj["stage"] for nj in next_jobs}:
             await self._pool.execute("SELECT pg_notify($1, $2)", JOBS_CHANNEL, st)
 
-    async def reject_and_rearm(self, app_id: str, *, verify_job_id: int, draft_job_id: int,
-                               saga_id: str, feedback: dict, trace_id: str | None = None) -> None:
-        """R5 verify->draft retry: close this verify attempt, record the rejection, and
-        re-arm the draft sub-job carrying verify_feedback (attempts bump on re-lease)."""
+    async def reject_and_rearm(self, app_id: str, *, reject_job_id: int, retry_job_id: int,
+                               retry_stage: str, saga_id: str, feedback: dict,
+                               event_kind: str = "StageRejected",
+                               trace_id: str | None = None) -> None:
+        """R5 reject->retry: close this rejected attempt, record the rejection event, and
+        re-arm the retry sub-job carrying the feedback (attempts bump on re-lease)."""
         async with self._pool.acquire() as conn:
             async with conn.transaction():
                 await conn.execute(
                     "UPDATE jobs SET status = 'done', done_at = now() WHERE id = $1",
-                    verify_job_id,
+                    reject_job_id,
                 )
                 seq = await conn.fetchval(
                     "SELECT COALESCE(MAX(seq), 0) + 1 FROM events WHERE saga_id = $1", saga_id
                 )
                 await conn.execute(
                     "INSERT INTO events (app_id, saga_id, seq, kind, trace_id, payload) "
-                    "VALUES ($1,$2,$3,'VerifyRejected',$4,$5::jsonb) "
+                    "VALUES ($1,$2,$3,$4,$5,$6::jsonb) "
                     "ON CONFLICT (saga_id, seq) DO NOTHING",
-                    app_id, saga_id, seq, trace_id, json.dumps(feedback),
+                    app_id, saga_id, seq, event_kind, trace_id, json.dumps(feedback),
                 )
                 await conn.execute(
                     "UPDATE jobs SET status = 'ready', leased_by = NULL, "
                     "lease_expires_at = NULL, verify_feedback = $2::jsonb WHERE id = $1",
-                    draft_job_id, json.dumps(feedback),
+                    retry_job_id, json.dumps(feedback),
                 )
-        await self._pool.execute("SELECT pg_notify($1, $2)", JOBS_CHANNEL, "draft")
+        await self._pool.execute("SELECT pg_notify($1, $2)", JOBS_CHANNEL, retry_stage)
 
     async def dead_letter(self, app_id: str, *, job_ids: list[int], saga_id: str,
-                          event_payload: dict | None, trace_id: str | None = None) -> None:
-        """Retry budget exhausted (R5): mark the draft/verify sub-jobs dead; the match
-        stays 'ranked' (not draft_ready)."""
+                          event_payload: dict | None, event_kind: str = "StageDeadLettered",
+                          trace_id: str | None = None) -> None:
+        """Retry budget exhausted (R5): mark the given sub-jobs dead and append the
+        dead-letter milestone; the saga projection is left where it stands (no advance)."""
         async with self._pool.acquire() as conn:
             async with conn.transaction():
                 await conn.execute(
@@ -371,9 +374,9 @@ class PostgresStore:
                 )
                 await conn.execute(
                     "INSERT INTO events (app_id, saga_id, seq, kind, trace_id, payload) "
-                    "VALUES ($1,$2,$3,'DraftDeadLettered',$4,$5::jsonb) "
+                    "VALUES ($1,$2,$3,$4,$5,$6::jsonb) "
                     "ON CONFLICT (saga_id, seq) DO NOTHING",
-                    app_id, saga_id, seq, trace_id,
+                    app_id, saga_id, seq, event_kind, trace_id,
                     json.dumps(event_payload) if event_payload is not None else None,
                 )
 

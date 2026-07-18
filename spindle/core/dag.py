@@ -3,7 +3,7 @@
 Given a manifest saga (an ordered stage list) and the stage that just landed,
 compute the next stage; given an `on_reject` edge and the current attempt count,
 decide retry vs dead-letter. This replaces the hardcoded `next_stage` map and the
-hand-rolled verify→draft loop in today's supervisor with data-driven logic.
+hand-rolled reject→retry loop in today's supervisor with data-driven logic.
 
 Pure: operates on the `Stage`/`Saga`/`OnReject` dataclasses the manifest loader
 already produces (`spindle.manifest.loader`). No I/O, no `asyncpg`.
