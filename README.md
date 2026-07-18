@@ -8,6 +8,14 @@ enrichment, extraction, match explanation, drafting, verification — runs insid
 **`feynman` / `pi`** agent runtimes driven over stdio JSON-RPC. See
 `docs/superpowers/specs/2026-07-18-agent-data-platform-design.md` for the full design.
 
+## Documentation
+
+- [`docs/OVERVIEW.md`](docs/OVERVIEW.md) — **start here** — plain-language "what is an AI agent data platform" and what this does
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layer map, components, data model, reliability & cost model
+- [`docs/AGENT_FLOWS.md`](docs/AGENT_FLOWS.md) — the runtimes, the spine↔agent JSON contract, and both sagas end to end
+- [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — dashboard visual language (tokens, components, conventions)
+- [`docs/superpowers/specs/2026-07-18-agent-data-platform-design.md`](docs/superpowers/specs/2026-07-18-agent-data-platform-design.md) — full design of record
+
 ## Prerequisites
 
 - [`uv`](https://docs.astral.sh/uv/) (Python 3.12+)
@@ -71,6 +79,22 @@ the supervisor and agent pools always run on the host via `LocalProcessLauncher`
 ```bash
 docker compose down -v     # drops the pgdata volume — full wipe (R13)
 ```
+
+## Dump & restore
+
+`pg_dump` lives inside the Postgres container, so run it through Compose (no host
+Postgres client needed). Restores cleanly anywhere (`--no-owner --no-privileges`):
+
+```bash
+# Dump schema + data to a timestamped file
+docker compose exec -T postgres \
+  pg_dump -U dealflow -d dealflow --no-owner --no-privileges > dump_dealflow_$(date +%Y%m%d_%H%M%S).sql
+
+# Restore into a running (empty) database
+docker compose exec -T postgres psql -U dealflow -d dealflow < dump_dealflow_*.sql
+```
+
+Dump files (`dump_*.sql`) are git-ignored — they are data artifacts, not source.
 
 ## Hardening & recovery (Phase 4)
 

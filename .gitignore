@@ -14,3 +14,6 @@ __pycache__/
 .agent-scratch/
 outputs/
 /*_profile.json
+
+# database dumps (data artifacts, not source)
+dump_*.sql

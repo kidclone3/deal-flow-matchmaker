@@ -95,7 +95,8 @@ async def entities(type: str | None = Query(None), status: str | None = Query(No
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     rows = await _pool(app).fetch(
         "SELECT e.id, e.type, e.name, e.status, "
-        "(SELECT count(*) FROM matches m WHERE m.startup_id = e.id) AS match_count "
+        "(SELECT count(*) FROM matches m WHERE m.startup_id = e.id OR m.partner_id = e.id) "
+        "AS match_count "
         f"FROM entities e {where} ORDER BY e.type, e.name",
         *args,
     )
@@ -104,14 +105,31 @@ async def entities(type: str | None = Query(None), status: str | None = Query(No
 
 @app.get("/entities/{entity_id}")
 async def entity(entity_id: str):
-    row = await _pool(app).fetchrow(
+    pool = _pool(app)
+    row = await pool.fetchrow(
         "SELECT id, type, name, status, profile, created_at, updated_at "
         "FROM entities WHERE id = $1",
         entity_id,
     )
     if row is None:
         raise HTTPException(404, "entity not found")
-    return _parse_jsonb(_row(row), "profile")
+    # Relationship graph (§5.1 edges): outgoing from this entity + incoming resolved ones,
+    # with the counterpart's display name when it has been onboarded.
+    edge_rows = await pool.fetch(
+        "SELECT e.src_id, e.dst_id, e.dst_name, e.dst_resolved, e.kind, e.source_url, "
+        "s.name AS src_name, d.name AS dst_entity_name "
+        "FROM edges e LEFT JOIN entities s ON s.id = e.src_id "
+        "LEFT JOIN entities d ON d.id = e.dst_id AND e.dst_resolved "
+        "WHERE e.src_id = $1 OR (e.dst_id = $1 AND e.dst_resolved) "
+        "ORDER BY e.kind",
+        entity_id,
+    )
+    out = _parse_jsonb(_row(row), "profile")
+    out["edges"] = [
+        {**_row(r), "direction": "out" if r["src_id"] == entity_id else "in"}
+        for r in edge_rows
+    ]
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -120,21 +138,28 @@ async def entity(entity_id: str):
 
 @app.get("/matches")
 async def matches(startup_id: str | None = Query(None),
+                  partner_id: str | None = Query(None),
                   status: str | None = Query(None)):
-    """Ranked matches, composite-desc (A4: a startup detail view reads by composite)."""
+    """Ranked matches, composite-desc. Filter by startup_id for a startup's ranked partners,
+    or by partner_id for the reverse view (startups that matched to a partner) — A4."""
     clauses, args = [], []
     if startup_id:
         args.append(startup_id)
         clauses.append(f"m.startup_id = ${len(args)}")
+    if partner_id:
+        args.append(partner_id)
+        clauses.append(f"m.partner_id = ${len(args)}")
     if status:
         args.append(status)
         clauses.append(f"m.status = ${len(args)}")
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     rows = await _pool(app).fetch(
-        "SELECT m.id, m.startup_id, m.partner_id, p.name AS partner_name, p.type AS partner_type, "
+        "SELECT m.id, m.startup_id, s.name AS startup_name, "
+        "m.partner_id, p.name AS partner_name, p.type AS partner_type, "
         "m.composite, m.semantic, m.sector_overlap, m.rationale_en, m.rationale_vi, "
         "m.draft_en, m.draft_vi, m.status, m.created_at "
         "FROM matches m LEFT JOIN entities p ON p.id = m.partner_id "
+        "LEFT JOIN entities s ON s.id = m.startup_id "
         f"{where} ORDER BY m.startup_id, m.composite DESC NULLS LAST",
         *args,
     )
