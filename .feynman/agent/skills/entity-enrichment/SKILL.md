@@ -352,3 +352,13 @@ that single-entity job, not to emitting many profiles at once.
 5. **Date everything.** Include `enriched_at` timestamp so downstream consumers know data freshness.
 6. **Do not paywall-shim.** If data is behind a Crunchbase/PitchBook paywall, mark it `unavailable` and note the paywall. Do not try to bypass.
 7. **Vietnam first.** For Vietnamese entities, always check startup.gov.vn, Viet.io, and VnExpress before global sources.
+8. **Always emit `collection_summary.status`** — one of:
+   - `complete` — most fields collected with sources.
+   - `partial` — some fields collected, others `unavailable`.
+   - `not_found` — **the entity itself could not be confirmed to exist**: its website
+     does not resolve (NXDOMAIN / unreachable), and no independent source (Crunchbase,
+     LinkedIn, press, Wikipedia, local registries) corroborates it. Do NOT fabricate a
+     profile to fill the schema — return every field `null`/`unavailable`, put your
+     evidence in `collection_summary.finding`, and set `status: "not_found"`. The spine
+     gates `not_found` (and all-null) entities to `status='unverified'` so they never
+     enter matching. A wrong seed name/domain is a real outcome, not a failure to hide.

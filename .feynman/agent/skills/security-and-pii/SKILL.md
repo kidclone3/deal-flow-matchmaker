@@ -13,6 +13,7 @@ description: >-
   "import contacts", "public view", "erase a user", "scrub PII". If contact data
   or an access boundary is in scope, load this first — it owns the rules that,
   ignored, burn the sponsor's credibility.
+allowed-tools: Bash, read, write, edit
 ---
 
 # Security & PII

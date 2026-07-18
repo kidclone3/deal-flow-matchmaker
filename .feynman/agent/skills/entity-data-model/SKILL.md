@@ -11,6 +11,7 @@ description: >-
   "canonical slugs", "what fields do we store", "entity schema", or "embedding
   table". Get this right on day one — retrofitting it was a large painful
   migration in the reference codebase.
+allowed-tools: Bash, read, write, edit
 ---
 
 # Entity data model (Deal-flow Matchmaker)

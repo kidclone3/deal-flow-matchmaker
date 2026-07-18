@@ -9,6 +9,7 @@ description: >-
   "confirm/book the meeting", "meeting state machine", or anytime the LLM is about to hand
   out specific times. Governing rule: the LLM drafts the message, deterministic code owns
   the slots.
+allowed-tools: Bash, read, write, edit
 ---
 
 # Meeting Scheduler

@@ -11,6 +11,7 @@ description: >-
   flag, or expose an anonymous endpoint that triggers LLM/scrape spend. Reach
   for it on any mention of model routing, token limits, rate limiting, caching
   TTLs, cost caps, or "why is our AI bill high".
+allowed-tools: Bash, read, write, edit
 ---
 
 # Cost Controls

@@ -10,6 +10,7 @@ description: >-
   mode", "hallucination check", "ground the email", or "what do we log about
   flagged claims". Its job: every fact in generated output must trace to the
   partner row or the startup's own intake — nothing invented.
+allowed-tools: Bash, read, write, edit
 ---
 
 # Grounding & Verification

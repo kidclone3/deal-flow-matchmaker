@@ -23,10 +23,13 @@ agents:
 
   # Outreach saga (spec §6 Saga 2). pi = reasoning runtime (D4), cheap; no web tools.
   # match is an agent-backed stage (R12): the LlmJudgeMatcher runs this pi worker.
+  # Skill: matching-engine — dedicated recall + explainable scorer + named gates +
+  # bounded LLM re-rank contract. Deterministic scoring stays in spine/matcher; the
+  # pi worker follows the drop-only re-rank rails (read-only, no script execution).
   matcher:
     runtime: pi
     stage: match
-    skill: .feynman/agent/skills/dealflow-match
+    skill: .feynman/agent/skills/matching-engine
     tools: [read]
     pool_size: 1
 

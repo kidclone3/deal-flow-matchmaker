@@ -11,6 +11,7 @@ description: >-
   dead outreach jobs. Trigger it on phrases like "outreach funnel", "request
   connection", "deal-flow pipeline", "connection state machine", "notify on
   reply", "webhook dedup", or "stuck outreach".
+allowed-tools: Bash, read, write, edit
 ---
 
 # Outreach Funnel

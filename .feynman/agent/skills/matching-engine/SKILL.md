@@ -10,6 +10,7 @@ description: >
   tag/vocabulary coverage, or wiring an LLM into a ranking loop. If the words
   match, recall, score, rank, shortlist, candidate slate, array-overlap, or
   re-rank appear, use this skill.
+allowed-tools: Bash, read, write, edit
 ---
 
 # Matching Engine (Deal-flow Matchmaker)

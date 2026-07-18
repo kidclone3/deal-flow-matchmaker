@@ -11,6 +11,7 @@ description: >-
   whether a "completed" result is actually complete. Trigger on phrases like
   "score this draft", "is this match slate good", "quality loop", "eval
   harness", "shadow mode", "why did this ship blank", "review before send".
+allowed-tools: Bash, read, write, edit
 ---
 
 # Quality loop & eval (Deal-flow Matchmaker)
