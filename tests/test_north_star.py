@@ -50,3 +50,16 @@ def test_canned_responses_match_r3_schemas(stage, schema_file):
     schema = json.loads((_SCHEMAS / schema_file).read_text())
     prompt = '... "partner_id": "investor:seed-capital-vn" ...'  # match needs an id
     jsonschema.validate(STAGE_RESPONSES[stage](prompt), schema)
+
+
+from tests.harness import fixtures
+
+
+async def test_bootstrap_enqueues_one_enrich_per_entity(ns_store):
+    startup_ids = await fixtures.seed_and_enqueue_onboarding(ns_store)
+    assert len(startup_ids) == fixtures.STARTUP_COUNT
+    n_entities = await ns_store.pool.fetchval("SELECT count(*) FROM entities")
+    n_enrich = await ns_store.pool.fetchval(
+        "SELECT count(*) FROM jobs WHERE stage='enrich' AND status='ready'")
+    assert n_entities == fixtures.ENTITY_COUNT
+    assert n_enrich == fixtures.ENTITY_COUNT
