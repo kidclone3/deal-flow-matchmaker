@@ -154,3 +154,9 @@ uv run pytest -q
 
 Crash-recovery, idempotency, dead-letter, and session-hygiene coverage lives in
 `tests/test_crash_recovery.py` and `tests/test_idempotency.py`.
+
+### Offline North Star gate
+
+`bash scripts/north_star.sh` runs the full A1–A5 cold-boot flow **offline** (fake agent
+runtime, ephemeral DB, ~0 cost, <5s). This is the regression gate for the platform
+generalization: every extraction phase must keep it green.
