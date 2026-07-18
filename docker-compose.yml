@@ -23,7 +23,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: "postgres://dealflow:dealflow@postgres:5432/dealflow"
-    ports: ["8000:8000"]
+    ports: ["8443:8443"]
 
   # agent-runtime:   # profiles: [full] — WIP (§12): bakes pi+feynman, mounts ~/.pi & ~/.feynman
 
