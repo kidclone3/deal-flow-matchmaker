@@ -403,11 +403,16 @@ class Supervisor:
 
 
 async def main() -> None:
-    from spine.store import Store
+    import asyncpg
 
     drain = "--drain" in sys.argv
     telemetry.configure()
-    store = await Store.connect()
+    # Build the app-facing store generically: load each app's plugin so its store
+    # factory registers, then construct it from a shared pool — no app named here.
+    manifests = _discover_manifests(None)
+    Supervisor._load_plugins(manifests)
+    pool = await asyncpg.create_pool(config.DATABASE_URL)
+    store = registry.get_app_store()(pool)
     sup = Supervisor(store, boot_epoch=os.environ.get("BOOT_EPOCH") or uuid.uuid4().hex)
 
     loop = asyncio.get_running_loop()

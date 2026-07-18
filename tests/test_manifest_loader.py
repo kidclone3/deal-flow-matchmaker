@@ -1,8 +1,8 @@
 """Phase 2 unit tests — pure, no DB.
 
-Prove the manifest loader yields the *same* saga stage lists the platform hardcodes
-today, so the config-driven path is a faithful mirror before anything wires into the
-supervisor. Cross-checked directly against the live spine constants.
+Prove the manifest loader yields the expected saga stage lists — the manifest is now
+the single source of truth for the sagas that ``spine.sagas``/``spine.outreach`` used
+to hardcode (Phase 5 removed those modules).
 """
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from spine.outreach import OUTREACH_STAGES
-from spine.sagas import ONBOARDING_STAGES
 from spindle import registry
 from spindle.manifest import load_manifest, parse_manifest, validate_manifest
 
@@ -28,12 +26,10 @@ def manifest():
 
 def test_onboarding_stage_list_matches_today(manifest):
     assert manifest.sagas["onboarding"].stage_names == ["enrich", "extract", "link"]
-    assert manifest.sagas["onboarding"].stage_names == ONBOARDING_STAGES
 
 
 def test_outreach_stage_list_matches_today(manifest):
     assert manifest.sagas["outreach"].stage_names == ["filter", "match", "draft", "verify"]
-    assert manifest.sagas["outreach"].stage_names == OUTREACH_STAGES
 
 
 def test_no_ingest_stage(manifest):

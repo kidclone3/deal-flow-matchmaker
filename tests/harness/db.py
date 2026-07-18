@@ -12,10 +12,17 @@ from urllib.parse import urlsplit, urlunsplit
 
 import asyncpg
 
+from apps.matchmaker.store import MatchmakerStore as Store
 from spine import config
-from spine.store import Store
 
-MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
+_ROOT = Path(__file__).resolve().parents[2]
+MIGRATIONS_DIR = _ROOT / "migrations"
+
+
+def _migration_files() -> list[Path]:
+    """Platform migrations first, then every app's domain migrations (Seam 3)."""
+    return (sorted(MIGRATIONS_DIR.glob("*.sql"))
+            + sorted(_ROOT.glob("apps/*/migrations/*.sql")))
 
 
 def _swap_db(dsn: str, dbname: str) -> str:
@@ -44,7 +51,7 @@ async def create_ephemeral() -> tuple[str, Store]:
     dsn = _swap_db(config.DATABASE_URL, dbname)
     conn = await asyncpg.connect(dsn)
     try:
-        for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        for path in _migration_files():
             await conn.execute(path.read_text())
     finally:
         await conn.close()
