@@ -15,6 +15,7 @@ enrichment, extraction, match explanation, drafting, verification — runs insid
 - [`docs/AGENT_FLOWS.md`](docs/AGENT_FLOWS.md) — the runtimes, the spine↔agent JSON contract, and both sagas end to end
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — dashboard visual language (tokens, components, conventions)
 - [`docs/superpowers/specs/2026-07-18-agent-data-platform-design.md`](docs/superpowers/specs/2026-07-18-agent-data-platform-design.md) — full design of record
+- [`docs/superpowers/specs/2026-07-19-self-improvement-loop-design.md`](docs/superpowers/specs/2026-07-19-self-improvement-loop-design.md) — **self-improvement loop** — the gated, un-gameable self-evolution layer (P1/P2 proven offline)
 
 ## Prerequisites
 
