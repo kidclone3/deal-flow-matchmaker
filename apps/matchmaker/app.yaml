@@ -48,4 +48,4 @@ sagas:
     - { stage: filter,  run: code }
     - { stage: match,   run: matcher, port: matcher }
     - { stage: draft,   run: drafter }
-    - { stage: verify,  run: verifier, on_reject: { retry: draft, max: 2, then: dead } }
+    - { stage: verify,  run: verifier, on_reject: { retry: draft, max: 3, then: dead } }  # = config.MAX_ATTEMPTS (spec §C showed 2 illustratively)

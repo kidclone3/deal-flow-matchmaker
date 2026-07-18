@@ -87,9 +87,10 @@ async def test_north_star_a1_through_a5(ns_store):
     ready = await store.pool.fetchval("SELECT count(*) FROM entities WHERE status='ready'")
     assert ready == fixtures.ENTITY_COUNT
 
-    # A2: relationship edges were written from enrich relationships.
+    # A2: relationship edges written from enrich relationships — exactly one
+    # `raised_from` edge per entity (UNIQUE(src_id,dst_id,kind) dedups re-runs).
     edges = await store.pool.fetchval("SELECT count(*) FROM edges")
-    assert edges >= fixtures.ENTITY_COUNT           # ≥1 relationship per entity
+    assert edges == fixtures.ENTITY_COUNT
 
     # A3: each startup has 5 verified bilingual draft_ready matches spanning types.
     for sid in startup_ids:
@@ -97,10 +98,12 @@ async def test_north_star_a1_through_a5(ns_store):
             "SELECT count(*) FROM matches WHERE startup_id=$1 AND status='draft_ready' "
             "AND draft_en IS NOT NULL AND draft_vi IS NOT NULL", sid)
         assert n == 5, f"{sid} has {n} draft_ready matches, expected 5"
-        types = await store.pool.fetch(
+        types = {r["type"] for r in await store.pool.fetch(
             "SELECT DISTINCT e.type FROM matches m JOIN entities e ON e.id=m.partner_id "
-            "WHERE m.startup_id=$1 AND m.status='draft_ready'", sid)
-        assert {r["type"] for r in types} & {"investor", "corporation", "university"}
+            "WHERE m.startup_id=$1 AND m.status='draft_ready'", sid)}
+        # cohort must SPAN partner types, not collapse to one (matcher/filter regressions)
+        assert len(types) >= 2, f"{sid} cohort only spans {types}"
+        assert types <= {"investor", "corporation", "university", "research_institution"}
 
     # A4: no dead/failed jobs — the whole flow drained cleanly.
     stuck = await store.pool.fetchval(
@@ -124,3 +127,44 @@ async def test_north_star_a1_through_a5(ns_store):
         assert len((await client.get("/entities")).json()) == fixtures.ENTITY_COUNT
         body = (await client.get(f"/matches?startup_id={startup_ids[0]}")).json()
         assert len(body) == 5
+
+
+from spine import config
+from tests.harness.replay_launcher import always_reject_verify
+
+
+async def test_verify_reject_exhausts_budget_then_dead_letters(ns_store):
+    """Drives the on_reject retry → dead-letter path the happy-path gate never touches.
+    Pins the retry budget to config.MAX_ATTEMPTS — a regression in app.yaml's on_reject
+    `max` (e.g. back to 2) fails here."""
+    store = ns_store
+    startup_ids = await fixtures.seed_and_enqueue_onboarding(store)
+    await _drain(store)                                  # onboarding
+    await fixtures.enqueue_outreach(store, startup_ids)
+
+    # verify ALWAYS rejects → reject_and_rearm → on_reject budget → dead_letter
+    launcher = ReplayLauncher(overrides={"verify": always_reject_verify})
+    await Supervisor(store, launcher=launcher, reclaim_interval=0.2).run(drain=True)
+
+    sid = startup_ids[0]
+    saga_id = f"outreach:{sid}"
+
+    # never verified → no match reaches draft_ready (stays 'ranked')
+    draft_ready = await store.pool.fetchval(
+        "SELECT count(*) FROM matches WHERE startup_id=$1 AND status='draft_ready'", sid)
+    assert draft_ready == 0
+
+    # the draft sub-jobs dead-lettered at exactly MAX_ATTEMPTS (retry budget honored)
+    draft_jobs = await store.pool.fetch(
+        "SELECT status, attempts FROM jobs WHERE saga_id=$1 AND stage='draft'", saga_id)
+    assert draft_jobs, "expected per-partner draft sub-jobs"
+    for r in draft_jobs:
+        assert r["status"] == "dead", f"draft not dead-lettered: {dict(r)}"
+        assert r["attempts"] == config.MAX_ATTEMPTS, (
+            f"draft attempts={r['attempts']}, expected MAX_ATTEMPTS={config.MAX_ATTEMPTS} "
+            "— on_reject `max` drifted from the retry budget")
+
+    # a dead-letter milestone was recorded, and the drain terminated (no infinite retry)
+    dl = await store.pool.fetchval(
+        "SELECT count(*) FROM events WHERE saga_id=$1 AND kind LIKE '%DeadLetter%'", saga_id)
+    assert dl >= 1

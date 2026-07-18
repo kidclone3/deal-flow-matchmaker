@@ -69,6 +69,12 @@ def _verify(prompt: str) -> dict:
     return {"pass": True, "issues": [], "checks": {"grounded": True, "bilingual": True}}
 
 
+def always_reject_verify(prompt: str) -> dict:
+    """Verify that never passes — drives the on_reject retry budget → dead-letter path
+    end-to-end (which the happy-path gate never exercises). Schema-valid per verify.json."""
+    return {"pass": False, "issues": ["fixture-forced rejection"], "checks": {"grounded": False}}
+
+
 STAGE_RESPONSES = {
     "enrich": _enrich, "extract": _extract,
     "match": _rank, "draft": _draft, "verify": _verify,
@@ -95,14 +101,18 @@ class ReplayChannel:
 
 
 class ReplayLauncher:
-    """Deterministic fake: RpcResult.data is schema-valid canned JSON per stage."""
+    """Deterministic fake: RpcResult.data is schema-valid canned JSON per stage.
 
-    def __init__(self):
+    `overrides` swaps a stage's response generator (e.g. inject a failing verify to
+    drive the reject/retry/dead-letter path the happy-path gate never touches)."""
+
+    def __init__(self, overrides: dict | None = None):
         self.calls: list[str] = []
+        self._responses = {**STAGE_RESPONSES, **(overrides or {})}
 
     async def spawn(self, spec, worker_id, on_usage=None) -> ReplayChannel:
         self.calls.append(spec.stage)
-        gen = STAGE_RESPONSES.get(spec.stage)
+        gen = self._responses.get(spec.stage)
         if gen is None:
             raise AssertionError(f"no canned response for stage {spec.stage!r}")
         return ReplayChannel(gen)

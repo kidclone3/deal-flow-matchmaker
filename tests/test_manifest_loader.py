@@ -74,7 +74,7 @@ def test_verify_on_reject_edge(manifest):
     verify = next(s for s in manifest.sagas["outreach"].stages if s.stage == "verify")
     assert verify.on_reject is not None
     assert verify.on_reject.retry == "draft"
-    assert verify.on_reject.max == 2
+    assert verify.on_reject.max == 3          # = config.MAX_ATTEMPTS
     assert verify.on_reject.then == "dead"
 
 

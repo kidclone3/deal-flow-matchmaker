@@ -47,7 +47,9 @@ async def run_migrations(conn: asyncpg.Connection) -> list[str]:
     newly: list[str] = []
     for path in _migration_files():
         key = str(path.relative_to(ROOT))  # namespaced so app/platform names never collide
-        if key in applied:
+        # Legacy DBs recorded the bare basename (e.g. '001_core.sql'); treat those as
+        # applied so an upgrade doesn't re-run 001–003 and leave a duplicate ledger.
+        if key in applied or path.name in applied:
             continue
         async with conn.transaction():
             await conn.execute(path.read_text())
