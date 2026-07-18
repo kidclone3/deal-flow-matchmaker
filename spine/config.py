@@ -27,3 +27,13 @@ MATCH_TOP_K = int(os.environ.get("MATCH_TOP_K", "5"))
 
 # Max attempts for a retryable sub-job before dead-letter (draft/verify retry loop, R5).
 MAX_ATTEMPTS = int(os.environ.get("MAX_ATTEMPTS", "3"))
+
+# Founder portal. `auto` uses the deterministic/snapshot path unless the full
+# agent runtime is explicitly configured and available.
+RESEARCH_MODE = os.environ.get("RESEARCH_MODE", "auto").lower()
+SESSION_COOKIE = os.environ.get("SESSION_COOKIE", "dfm_session")
+CSRF_COOKIE = os.environ.get("CSRF_COOKIE", "dfm_csrf")
+SESSION_TTL_HOURS = int(os.environ.get("SESSION_TTL_HOURS", "168"))
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
+DEMO_OPERATOR_EMAIL = os.environ.get("DEMO_OPERATOR_EMAIL", "operator@nic.local")
+DEMO_OPERATOR_PASSWORD = os.environ.get("DEMO_OPERATOR_PASSWORD", "ChangeMe123!")

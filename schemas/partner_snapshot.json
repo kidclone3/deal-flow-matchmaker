@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Partner research snapshot",
+  "type": "object",
+  "required": ["version", "checked_at", "partner_count", "partners"],
+  "properties": {
+    "version": {"const": 1},
+    "checked_at": {"type": "string", "format": "date"},
+    "partner_count": {"const": 32},
+    "partners": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "name", "country", "sectors", "looking_for", "sources"],
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"enum": ["investor", "corporation", "university", "research_institution"]},
+          "name": {"type": "string", "minLength": 1},
+          "country": {"type": ["string", "null"]},
+          "website": {"type": ["string", "null"]},
+          "sectors": {"type": "array", "items": {"type": "string"}},
+          "looking_for": {"type": "array", "items": {"type": "string"}},
+          "stage": {"type": ["string", "null"]},
+          "description_en": {"type": ["string", "null"]},
+          "description_vi": {"type": ["string", "null"]},
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["url", "tier", "observed_at", "confidence"],
+              "properties": {
+                "url": {"type": "string", "pattern": "^https?://"},
+                "tier": {"enum": ["official", "ecosystem", "secondary"]},
+                "observed_at": {"type": "string", "format": "date"},
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

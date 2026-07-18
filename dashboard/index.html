@@ -84,6 +84,13 @@
   .dot.busy { background: var(--warn); } .dot.idle { background: var(--good); }
   .dot.dead { background: var(--bad); } .dot.starting { background: var(--accent); }
   .costbar { height: 6px; background: var(--accent); border-radius: 3px; }
+  .intro { padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .intro b { display: block; }
+  .intro small { color: var(--muted); }
+  .intro p { margin: 5px 0; font-size: 12px; }
+  .intro-actions { display: flex; gap: 6px; margin-top: 7px; }
+  .intro-actions button { padding: 4px 8px; font-size: 11px; }
+  .intro-actions .reject { background: var(--bad); }
 </style>
 </head>
 <body>
@@ -94,6 +101,8 @@
   <div class="stat">/match <b id="hdr-cpm">—</b></div>
   <div class="spacer"></div>
   <div class="stat" id="pulse">live</div>
+  <button id="founder-btn" class="ghost">Founder portal</button>
+  <button id="logout-btn" class="ghost">Sign out</button>
   <button id="run-btn" class="ghost">Run outreach (all)</button>
 </header>
 
@@ -123,6 +132,10 @@
       <div id="health"></div>
     </div>
     <div class="section">
+      <h2>Founder intro requests</h2>
+      <div id="intros"></div>
+    </div>
+    <div class="section">
       <h2>Event Stream</h2>
       <div id="events"></div>
     </div>
@@ -133,8 +146,18 @@
 const $ = (id) => document.getElementById(id);
 let selected = null;
 
-async function j(path, opts) {
-  const r = await fetch(path, opts);
+function csrf() {
+  const item = document.cookie.split("; ").find(x => x.startsWith("dfm_csrf="));
+  return item ? decodeURIComponent(item.split("=").slice(1).join("=")) : "";
+}
+async function j(path, opts = {}) {
+  const headers = new Headers(opts.headers || {});
+  if (opts.method && !["GET", "HEAD"].includes(opts.method)) headers.set("X-CSRF-Token", csrf());
+  const r = await fetch(path, {...opts, headers, credentials: "same-origin"});
+  if (r.status === 401 || r.status === 403) {
+    window.location.href = "/login";
+    throw new Error("operator login required");
+  }
   if (!r.ok) throw new Error(path + " " + r.status);
   return r.json();
 }
@@ -380,9 +403,34 @@ async function loadEvents() {
     </div>`).join("") : `<div class="empty">No events yet.</div>`;
 }
 
+async function loadIntros() {
+  const rows = await j("/api/v1/ops/intro-requests");
+  $("intros").innerHTML = rows.length ? rows.map(r => `
+    <div class="intro">
+      <b>${escapeHtml(r.startup_name)} → ${escapeHtml(r.partner_name)}</b>
+      <small>${escapeHtml(r.founder_email)} · fit ${Math.round(r.composite || 0)} · ${escapeHtml(r.status)}</small>
+      ${r.founder_message ? `<p>${escapeHtml(r.founder_message)}</p>` : ""}
+      ${r.review_note ? `<p>Review: ${escapeHtml(r.review_note)}</p>` : ""}
+      ${r.status === "pending" ? `<div class="intro-actions">
+        <button data-review="approved" data-id="${escapeAttr(r.id)}">Approve</button>
+        <button class="reject" data-review="rejected" data-id="${escapeAttr(r.id)}">Reject</button>
+      </div>` : ""}
+    </div>`).join("") : `<div class="empty">No founder requests yet.</div>`;
+  $("intros").querySelectorAll("button[data-review]").forEach(button => {
+    button.onclick = async () => {
+      const note = window.prompt("Review note (optional)", "") || null;
+      await j("/api/v1/ops/intro-requests/" + encodeURIComponent(button.dataset.id), {
+        method: "PATCH", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({status: button.dataset.review, review_note: note}),
+      });
+      loadIntros();
+    };
+  });
+}
+
 async function refresh() {
   try {
-    await Promise.all([loadEntities(), loadCosts(), loadHealth(), loadEvents()]);
+    await Promise.all([loadEntities(), loadCosts(), loadHealth(), loadEvents(), loadIntros()]);
     if (selected) await loadDetail();
     $("pulse").textContent = "live · " + new Date().toLocaleTimeString();
     $("pulse").style.color = "var(--good)";
@@ -402,6 +450,12 @@ $("run-btn").onclick = async () => {
     $("pulse").textContent = `triggered ${r.count} saga(s) · ${r.trace_id}`;
   } catch (e) { $("pulse").textContent = "run failed: " + e.message; }
   finally { $("run-btn").disabled = false; refresh(); }
+};
+
+$("founder-btn").onclick = () => { window.location.href = "/"; };
+$("logout-btn").onclick = async () => {
+  try { await j("/api/v1/auth/logout", {method: "POST"}); } catch (_) {}
+  window.location.href = "/login";
 };
 
 refresh();

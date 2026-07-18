@@ -2,6 +2,49 @@
 
 Agent data platform for deal-flow matchmaking (problem #135, VAIC 2026 · sponsor NIC).
 
+The repository now also includes a **Founder Portal localhost MVP**: a public landing
+page, local email/password accounts, goal-aware startup profiles, source-visible website
+research, transparent top-5 matching over a checked 32-partner snapshot, and a
+human-reviewed NIC introduction workflow. Vietnamese is the default UI and English can
+be toggled from the header. It does not need an LLM key in the default snapshot mode.
+
+Live hosted demo: <https://deal-flow-matchmaker.vercel.app>
+
+The Vercel build uses browser-local demo storage so the complete founder journey is
+clickable without provisioning a shared database. Demo accounts, profiles, matches, and
+intro requests remain only in that browser. Use the Postgres workflow below for shared,
+role-protected NIC operations.
+
+## Founder Portal — one-command localhost
+
+```bash
+cp .env.example .env && docker compose up --build
+```
+
+Then open:
+
+- Founder landing and registration: <http://localhost:8000>
+- NIC operator dashboard: <http://localhost:8000/ops>
+- Demo operator: `operator@nic.local` / `ChangeMe123!` (change these in `.env`)
+- API documentation: <http://localhost:8000/docs>
+
+The first startup run is: register → complete the goal-aware profile → review public
+website research → confirm → generate top 5 → request an introduction. Intro requests
+remain `pending` until an operator approves or rejects them in `/ops`; no email or
+calendar side effect is triggered.
+
+To run the web process outside Docker after starting Postgres:
+
+```bash
+uv sync
+cd frontend && npm install && npm run build && cd ..
+uv run uvicorn api.app:app --port 8000
+```
+
+The API runs idempotent migrations, imports `seed/partner_research_snapshot.json`, and
+creates the configured NIC operator at startup. `RESEARCH_MODE=snapshot` is the honest,
+no-key fallback; set `RESEARCH_MODE=agent` only when the optional agent runtime is ready.
+
 A **deterministic Python spine** (supervisor + Postgres) owns storage, orchestration
 (event-sourced sagas), a pluggable ranking `Matcher` port, and all I/O. The fuzzy work —
 enrichment, extraction, match explanation, drafting, verification — runs inside isolated
@@ -13,6 +56,7 @@ enrichment, extraction, match explanation, drafting, verification — runs insid
 - [`docs/OVERVIEW.md`](docs/OVERVIEW.md) — **start here** — plain-language "what is an AI agent data platform" and what this does
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layer map, components, data model, reliability & cost model
 - [`docs/AGENT_FLOWS.md`](docs/AGENT_FLOWS.md) — the runtimes, the spine↔agent JSON contract, and both sagas end to end
+- [`docs/FOUNDER_PORTAL.md`](docs/FOUNDER_PORTAL.md) — Founder user stories, criteria, scoring, provenance, and product insights
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — dashboard visual language (tokens, components, conventions)
 - [`docs/superpowers/specs/2026-07-18-agent-data-platform-design.md`](docs/superpowers/specs/2026-07-18-agent-data-platform-design.md) — full design of record
 
@@ -63,8 +107,9 @@ uv run python scripts/outreach.py --all            # or --startup startup:enfarm
 # 5. Advance the outreach sagas
 uv run python -m spine.supervisor --drain
 
-# 6. API + live dashboard
-uv run uvicorn api.app:app --port 8000             # dashboard at http://localhost:8000
+# 6. API + web apps
+uv run uvicorn api.app:app --port 8000             # founder portal at /
+                                                   # operator dashboard at /ops
 ```
 
 `POST /runs` (`{"startup_id": ...}` or `{"all": true}`) only **enqueues** outreach sagas —

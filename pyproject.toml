@@ -5,6 +5,8 @@ description = "Agent data platform for deal-flow matchmaking (problem #135, VAIC
 requires-python = ">=3.12"
 dependencies = [
     "asyncpg>=0.30",
+    "argon2-cffi>=23.1",
+    "httpx>=0.27",
     "structlog>=24.4",
     "jsonschema>=4.23",
     "pyyaml>=6.0",

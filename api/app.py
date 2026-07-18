@@ -16,14 +16,20 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from spine import outreach, telemetry
+from spine import config, outreach, telemetry
 from spine.store import Store
+from api.portal import router as portal_router
+from api.portal_data import ensure_operator, seed_partner_snapshot
+from api.security import hash_password, require_csrf, require_operator
+from scripts.bootstrap import run_migrations
 
 log = telemetry.get_logger("api")
 _DASHBOARD = Path(__file__).resolve().parent.parent / "dashboard" / "index.html"
+_FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
 # Partner entity types (spec §5.1). Everything else is a startup.
 PARTNER_TYPES = ["investor", "corporation", "university", "research_institution"]
@@ -33,6 +39,18 @@ PARTNER_TYPES = ["investor", "corporation", "university", "research_institution"
 async def lifespan(app: FastAPI):
     telemetry.configure()
     app.state.store = await Store.connect(min_size=1, max_size=5)
+    async with app.state.store.pool.acquire() as conn:
+        await run_migrations(conn)
+    await seed_partner_snapshot(app.state.store.pool)
+    operator = await app.state.store.pool.fetchval(
+        "SELECT EXISTS(SELECT 1 FROM users WHERE lower(email)=$1)",
+        config.DEMO_OPERATOR_EMAIL.lower(),
+    )
+    if not operator:
+        await ensure_operator(
+            app.state.store.pool, config.DEMO_OPERATOR_EMAIL,
+            await hash_password(config.DEMO_OPERATOR_PASSWORD),
+        )
     log.info("api_started")
     try:
         yield
@@ -41,6 +59,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Deal-flow Matchmaker", lifespan=lifespan)
+app.include_router(portal_router)
+if (_FRONTEND_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=_FRONTEND_DIST / "assets"), name="frontend-assets")
 
 
 def _pool(app: FastAPI):
@@ -72,7 +93,7 @@ def _parse_jsonb(d: dict, *fields: str) -> dict:
 # dashboard
 # --------------------------------------------------------------------------- #
 
-@app.get("/", include_in_schema=False)
+@app.get("/ops", include_in_schema=False)
 async def dashboard():
     if not _DASHBOARD.exists():
         raise HTTPException(404, "dashboard not built")
@@ -83,7 +104,7 @@ async def dashboard():
 # entities
 # --------------------------------------------------------------------------- #
 
-@app.get("/entities")
+@app.get("/entities", dependencies=[Depends(require_operator)])
 async def entities(type: str | None = Query(None), status: str | None = Query(None)):
     clauses, args = [], []
     if type:
@@ -103,7 +124,7 @@ async def entities(type: str | None = Query(None), status: str | None = Query(No
     return [_row(r) for r in rows]
 
 
-@app.get("/entities/{entity_id}")
+@app.get("/entities/{entity_id}", dependencies=[Depends(require_operator)])
 async def entity(entity_id: str):
     pool = _pool(app)
     row = await pool.fetchrow(
@@ -136,7 +157,7 @@ async def entity(entity_id: str):
 # matches
 # --------------------------------------------------------------------------- #
 
-@app.get("/matches")
+@app.get("/matches", dependencies=[Depends(require_operator)])
 async def matches(startup_id: str | None = Query(None),
                   partner_id: str | None = Query(None),
                   status: str | None = Query(None)):
@@ -170,7 +191,7 @@ async def matches(startup_id: str | None = Query(None),
 # sagas / jobs / events
 # --------------------------------------------------------------------------- #
 
-@app.get("/sagas")
+@app.get("/sagas", dependencies=[Depends(require_operator)])
 async def sagas(type: str | None = Query(None)):
     clauses, args = [], []
     if type:
@@ -185,7 +206,7 @@ async def sagas(type: str | None = Query(None)):
     return [_row(r) for r in rows]
 
 
-@app.get("/jobs")
+@app.get("/jobs", dependencies=[Depends(require_operator)])
 async def jobs(status: str | None = Query(None), saga_id: str | None = Query(None)):
     clauses, args = [], []
     if status:
@@ -204,7 +225,7 @@ async def jobs(status: str | None = Query(None), saga_id: str | None = Query(Non
     return [_row(r) for r in rows]
 
 
-@app.get("/events")
+@app.get("/events", dependencies=[Depends(require_operator)])
 async def events(saga_id: str | None = Query(None), limit: int = Query(50, le=500)):
     clauses, args = [], []
     if saga_id:
@@ -220,7 +241,7 @@ async def events(saga_id: str | None = Query(None), limit: int = Query(50, le=50
     return [_parse_jsonb(_row(r), "payload") for r in rows]
 
 
-@app.get("/workers")
+@app.get("/workers", dependencies=[Depends(require_operator)])
 async def workers():
     rows = await _pool(app).fetch(
         "SELECT worker_id, agent_type, runtime, pid, status, current_job_id, "
@@ -234,7 +255,7 @@ async def workers():
 # observability: /metrics (pool + queue health) and /costs (llm_usage aggregates)
 # --------------------------------------------------------------------------- #
 
-@app.get("/metrics")
+@app.get("/metrics", dependencies=[Depends(require_operator)])
 async def metrics():
     """§13.3 — pool health (workers by status) + queue health (jobs by stage/status)."""
     pool = _pool(app)
@@ -259,7 +280,7 @@ async def metrics():
     }
 
 
-@app.get("/costs")
+@app.get("/costs", dependencies=[Depends(require_operator)])
 async def costs():
     """§13.2 — running LLM cost total + per-agent/saga/model breakdown, and the two
     headline demo numbers: cost-per-onboarded-entity and cost-per-match."""
@@ -305,7 +326,7 @@ async def costs():
 # POST /runs — trigger an outreach run (R4)
 # --------------------------------------------------------------------------- #
 
-@app.post("/runs")
+@app.post("/runs", dependencies=[Depends(require_operator), Depends(require_csrf)])
 async def create_run(body: dict | None = None):
     """Trigger outreach for one startup (`startup_id`) or every ready startup (`all`).
     Enqueues jobs; the running supervisor (--drain) advances them. Returns the trace_id
@@ -337,3 +358,33 @@ async def create_run(body: dict | None = None):
         status_code=202,
         content={"trace_id": trace_id, "sagas": sagas_started, "count": len(sagas_started)},
     )
+
+
+# --------------------------------------------------------------------------- #
+# Founder SPA. Keep this after every API/operator route so it never swallows one.
+# --------------------------------------------------------------------------- #
+
+def _frontend_index() -> FileResponse:
+    index = _FRONTEND_DIST / "index.html"
+    if not index.exists():
+        raise HTTPException(
+            503,
+            "Founder frontend is not built. Run `cd frontend && npm install && npm run build`.",
+        )
+    return FileResponse(index)
+
+
+@app.get("/", include_in_schema=False)
+async def founder_landing():
+    return _frontend_index()
+
+
+@app.get("/login", include_in_schema=False)
+@app.get("/register", include_in_schema=False)
+async def founder_auth_pages():
+    return _frontend_index()
+
+
+@app.get("/app/{path:path}", include_in_schema=False)
+async def founder_app_pages(path: str):
+    return _frontend_index()
