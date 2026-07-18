@@ -30,3 +30,23 @@ async def test_ephemeral_db_has_platform_tables(ns_store):
         "SELECT count(*) FROM information_schema.tables "
         "WHERE table_name IN ('jobs','events','saga_instances','entities','matches')")
     assert n == 5
+
+
+import json
+from pathlib import Path
+
+import jsonschema
+
+from tests.harness.replay_launcher import STAGE_RESPONSES
+
+_SCHEMAS = Path(__file__).resolve().parent.parent / "schemas"
+
+
+@pytest.mark.parametrize("stage,schema_file", [
+    ("enrich", "enrich.json"), ("extract", "extract.json"),
+    ("match", "rank.json"), ("draft", "draft.json"), ("verify", "verify.json"),
+])
+def test_canned_responses_match_r3_schemas(stage, schema_file):
+    schema = json.loads((_SCHEMAS / schema_file).read_text())
+    prompt = '... "partner_id": "investor:seed-capital-vn" ...'  # match needs an id
+    jsonschema.validate(STAGE_RESPONSES[stage](prompt), schema)
