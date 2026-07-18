@@ -26,4 +26,4 @@ pythonpath = ["."]
 markers = ["north_star: full offline A1–A5 cold-boot regression (needs Postgres)"]
 
 [tool.setuptools.packages.find]
-include = ["spine*"]
+include = ["spine*", "spindle*", "apps*"]
